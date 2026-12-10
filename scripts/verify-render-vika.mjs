@@ -80,7 +80,7 @@ const sid = JSON.parse(Buffer.from(data.accessToken.split(".")[1], "base64url").
 const session = snapshot.state.authSessions.get(sid);
 assert.ok(session?.revokedAt instanceof Date, "公网登录及退出必须写入维格云");
 results.push({ name: "直接读取维格云快照验证公网会话已持久化并注销", passed: true });
-const report = { date: new Date().toISOString(), base, version: process.env.DEPLOY_VERSION || "13c7518", cloudRevision: manifest.revision,
+const report = { date: new Date().toISOString(), base, expectedVersion: process.env.DEPLOY_VERSION || "13c7518", cloudRevision: manifest.revision,
   total: results.length, passed: results.length, results };
 writeFileSync("specs/vika-migration/render-verification.json", JSON.stringify(report, null, 2) + "\n");
 console.info(JSON.stringify(report));
