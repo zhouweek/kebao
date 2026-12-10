@@ -4,9 +4,12 @@ import { writeFile } from "node:fs/promises";
 const base = process.env.DEMO_API_BASE_URL ?? "https://kebao-admin.onrender.com";
 const password = process.env.DEMO_ADMIN_PASSWORD;
 if (!password) throw new Error("Set DEMO_ADMIN_PASSWORD before running this script");
+const days = Number(process.env.DEMO_DAYS ?? 3);
+if (!Number.isInteger(days) || days < 1 || days > 14) throw new Error("DEMO_DAYS must be between 1 and 14");
 let token;
 async function api(path, body, headers = {}, method = body ? "POST" : "GET") {
-  const response = await fetch(`${base}${path}`, {
+  console.log(`${method} ${path}`);
+  const options = {
     method,
     headers: {
       "Content-Type": "application/json",
@@ -15,7 +18,19 @@ async function api(path, body, headers = {}, method = body ? "POST" : "GET") {
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
     signal: AbortSignal.timeout(180000),
-  });
+  };
+  let response;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      response = await fetch(`${base}${path}`, options);
+      break;
+    } catch (error) {
+      // A connection timeout happens before sending the HTTP request.
+      // Never retry an interrupted request after a connection was established.
+      if (error.cause?.code !== "UND_ERR_CONNECT_TIMEOUT" || attempt >= 2) throw error;
+      await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+    }
+  }
   const text = await response.text();
   let result;
   try { result = JSON.parse(text); }
@@ -30,8 +45,12 @@ async function list(path) {
   const items = [];
   for (let page = 1; ; page++) {
     const data = await api(`${path}?page=${page}&pageSize=100`);
+    if (!Array.isArray(data?.items) || !Number.isInteger(data.total) || data.total < 0) {
+      throw new Error(`Invalid pagination response: ${path}`);
+    }
     items.push(...data.items);
     if (items.length >= data.total) return items;
+    if (data.items.length === 0 || page >= 100) throw new Error(`Incomplete pagination: ${path}`);
   }
 }
 async function ensure(resource, input, match = (item) => item.name === input.name) {
@@ -61,7 +80,7 @@ const day = new Date(now.getTime() + 8 * 3600000).toISOString().slice(0, 10);
 const sessions = await api("/sessions");
 const packages = await list("/admin/course-packages");
 const purchases = await list("/admin/course-package-purchases");
-const report = { preparedAt: now.toISOString(), base, organizationCode: "DEMO", guardian, teacher, student, courses: [], sessions: [] };
+const report = { preparedAt: now.toISOString(), base, organizationCode: "DEMO", days, guardian, teacher, student, courses: [], sessions: [] };
 for (const [index, name] of ["书法课", "钢琴课", "绘画课"].entries()) {
   const course = await ensure("courses", { name, durationMinutes: 60, description: "小程序演示预约课程" });
   const packageName = `${name}演示课包`;
@@ -74,7 +93,7 @@ for (const [index, name] of ["书法课", "钢琴课", "绘画课"].entries()) {
     }, { "Idempotency-Key": `miniapp-demo-${student.id}-${pkg.id}` });
   }
   report.courses.push({ id: course.id, name, packageId: pkg.id, creditsGranted: 30 });
-  for (let offset = 0; offset < 7; offset++) {
+  for (let offset = 0; offset < days; offset++) {
     const date = new Date(`${day}T00:00:00+08:00`);
     date.setUTCDate(date.getUTCDate() + offset);
     const dateText = new Date(date.getTime() + 8 * 3600000).toISOString().slice(0, 10);

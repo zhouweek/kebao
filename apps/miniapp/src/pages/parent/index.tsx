@@ -42,7 +42,7 @@ export default function ParentPage() {
     setLoading(true);
     try {
       const [nextSessions, nextStudents] = await Promise.all([
-        listSessions({ status: "PUBLISHED" }),
+        listSessions({ status: "PUBLISHED", from: new Date().toISOString() }),
         listGuardianStudents(),
       ]);
       setSessions(nextSessions);
