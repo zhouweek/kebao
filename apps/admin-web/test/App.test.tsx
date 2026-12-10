@@ -265,7 +265,7 @@ describe("管理后台", () => {
     expect(screen.getByRole("checkbox", { name: "记住上次登录信息" })).toBeChecked();
   });
 
-  it("未勾选记住信息时登录后清空三个输入项", async () => {
+  it("无需输入即可登录演示账号，退出后恢复默认值且不保存登录信息", async () => {
     localStorage.clear();
     const fetcher = vi.fn(async (input: RequestInfo | URL) => {
       if (input === "/auth/logout") {
@@ -296,15 +296,9 @@ describe("管理后台", () => {
     vi.stubGlobal("fetch", fetcher);
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText("机构编码"), {
-      target: { value: "DEMO" },
-    });
-    fireEvent.change(screen.getByLabelText("手机号"), {
-      target: { value: "13800000001" },
-    });
-    fireEvent.change(screen.getByLabelText("密码"), {
-      target: { value: "Admin123!" },
-    });
+    expect(screen.getByLabelText("机构编码")).toHaveValue("DEMO");
+    expect(screen.getByLabelText("手机号")).toHaveValue("13800000001");
+    expect(screen.getByLabelText("密码")).toHaveValue("Admin123!");
     fireEvent.click(screen.getByRole("button", { name: "登录" }));
     await screen.findByText("少儿编程 L2");
     fireEvent.click(screen.getByRole("button", { name: "退出登录" }));
@@ -312,9 +306,9 @@ describe("管理后台", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "管理员登录" })).toBeInTheDocument(),
     );
-    expect(screen.getByLabelText("机构编码")).toHaveValue("");
-    expect(screen.getByLabelText("手机号")).toHaveValue("");
-    expect(screen.getByLabelText("密码")).toHaveValue("");
+    expect(screen.getByLabelText("机构编码")).toHaveValue("DEMO");
+    expect(screen.getByLabelText("手机号")).toHaveValue("13800000001");
+    expect(screen.getByLabelText("密码")).toHaveValue("Admin123!");
     expect(localStorage.getItem("kebao.admin.login-credentials")).toBeNull();
   });
 

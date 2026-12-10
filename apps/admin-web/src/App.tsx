@@ -60,6 +60,12 @@ interface LoginCredentials {
   password: string;
 }
 
+const DEMO_LOGIN_CREDENTIALS: LoginCredentials = {
+  organizationCode: "DEMO",
+  phone: "13800000001",
+  password: "Admin123!",
+};
+
 function storedLoginCredentials(): LoginCredentials | undefined {
   try {
     const value = localStorage.getItem(LOGIN_CREDENTIALS_STORAGE_KEY);
@@ -218,11 +224,13 @@ function App() {
   );
   const [authUser, setAuthUser] = useState(() => getStoredAuth()?.user);
   const [loginOrganizationCode, setLoginOrganizationCode] = useState(
-    rememberedLogin?.organizationCode ?? "",
+    rememberedLogin?.organizationCode || DEMO_LOGIN_CREDENTIALS.organizationCode,
   );
-  const [loginPhone, setLoginPhone] = useState(rememberedLogin?.phone ?? "");
+  const [loginPhone, setLoginPhone] = useState(
+    rememberedLogin?.phone || DEMO_LOGIN_CREDENTIALS.phone,
+  );
   const [loginPassword, setLoginPassword] = useState(
-    rememberedLogin?.password ?? "",
+    rememberedLogin?.password || DEMO_LOGIN_CREDENTIALS.password,
   );
   const [rememberLogin, setRememberLogin] = useState(Boolean(rememberedLogin));
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -348,9 +356,9 @@ function App() {
         );
       } else {
         localStorage.removeItem(LOGIN_CREDENTIALS_STORAGE_KEY);
-        setLoginOrganizationCode("");
-        setLoginPhone("");
-        setLoginPassword("");
+        setLoginOrganizationCode(DEMO_LOGIN_CREDENTIALS.organizationCode);
+        setLoginPhone(DEMO_LOGIN_CREDENTIALS.phone);
+        setLoginPassword(DEMO_LOGIN_CREDENTIALS.password);
       }
       setAuthenticated(true);
     } catch (error) {
