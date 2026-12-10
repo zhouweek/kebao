@@ -12,6 +12,7 @@ import { WechatApi } from "./wechat.js";
 import { loadRuntimeConfig } from "./production-config.js";
 import { VikaClient } from "./vika-client.js";
 import { VikaStore, createVikaRepository } from "./vika-repository.js";
+import { bootstrapVikaPlatformAdmin } from "./vika-platform-bootstrap.js";
 
 const config = loadRuntimeConfig();
 const prisma = config.storageProvider === "postgres" ? new PrismaClient() : undefined;
@@ -20,8 +21,13 @@ const vikaStore = config.vika && vikaClient ? new VikaStore(
   vikaClient.table(config.vika.controlId), vikaClient.table(config.vika.chunksId),
   vikaClient.table(config.vika.recordsId),
 ) : undefined;
+const vikaSnapshot = vikaStore ? await vikaStore.load() : undefined;
+if (vikaStore && vikaSnapshot) {
+  const bootstrapResult = await bootstrapVikaPlatformAdmin(vikaSnapshot);
+  if (bootstrapResult !== "skipped") await vikaStore.commit(vikaSnapshot);
+}
 const repository = vikaStore
-  ? createVikaRepository(vikaStore, await vikaStore.load())
+  ? createVikaRepository(vikaStore, vikaSnapshot!)
   : prisma
   ? new PrismaRepository(prisma)
   : new MemoryRepository(createDevelopmentSeed());

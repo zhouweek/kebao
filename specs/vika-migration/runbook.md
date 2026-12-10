@@ -28,6 +28,7 @@
 - `STORAGE_PROVIDER=vika` 必须提供 token、三表 ID 和 `VIKA_SINGLE_WRITER=true`。
 - 正式模式保留独立认证密钥、HTTPS CORS、代理信任及指标 token 校验。
 - 维格云模式加载失败时停止启动；不自动使用演示库或 PostgreSQL 替代。
+- 超级管理员忘记密码时，在 Render 同时更新 `PLATFORM_ADMIN_PASSWORD` 和提高 `PLATFORM_ADMIN_PASSWORD_VERSION`；重启时直接提交维格云并注销旧平台会话。同版本不覆盖用户已修改密码。
 
 ## Render 上线
 
@@ -37,6 +38,7 @@
 4. 保证旧写入进程已经退出，再部署新版本。维格云不支持多实例原子锁。
 5. 上线后访问 `/health` 和 `/ready`，再验证登录和业务数据。
 6. 免费 Web 服务的休眠、工作空间小时共享、流量及构建额度仍适用。
+7. 禁用自动部署。后续更新先暂停旧服务确认退出，再手动部署新版本并恢复服务，避免滚动切换时两个维格云写入实例重叠。
 
 ## 恢复与排障
 

@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-10T03:31:47.251Z",
+  "base": "https://kebao-admin.onrender.com",
+  "version": "13c7518",
+  "cloudRevision": 6,
+  "total": 14,
+  "passed": 14,
+  "results": [
+    {
+      "name": "/health",
+      "passed": true
+    },
+    {
+      "name": "/ready",
+      "passed": true
+    },
+    {
+      "name": "/",
+      "passed": true
+    },
+    {
+      "name": "/platform",
+      "passed": true
+    },
+    {
+      "name": "未认证访问拒绝",
+      "passed": true
+    },
+    {
+      "name": "机构管理员登录及会话云端提交",
+      "passed": true
+    },
+    {
+      "name": "campuses",
+      "passed": true,
+      "count": 1
+    },
+    {
+      "name": "classrooms",
+      "passed": true,
+      "count": 1
+    },
+    {
+      "name": "courses",
+      "passed": true,
+      "count": 1
+    },
+    {
+      "name": "teachers",
+      "passed": true,
+      "count": 2
+    },
+    {
+      "name": "guardians",
+      "passed": true,
+      "count": 2
+    },
+    {
+      "name": "students",
+      "passed": true,
+      "count": 1
+    },
+    {
+      "name": "退出登录",
+      "passed": true
+    },
+    {
+      "name": "直接读取维格云快照验证公网会话已持久化并注销",
+      "passed": true
+    }
+  ]
+}

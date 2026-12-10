@@ -8,7 +8,7 @@ services:
     dockerfilePath: ./deploy/Dockerfile.render
     dockerContext: .
     healthCheckPath: /ready
-    autoDeployTrigger: commit
+    autoDeployTrigger: "off"
     envVars:
       - key: NODE_ENV
         value: production

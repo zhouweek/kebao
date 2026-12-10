@@ -9,6 +9,7 @@
 - 来源是已导出备份的本机 PostgreSQL `kebao`、`kebao_e2e`；不声称包含 Render 已过期数据库的数据。
 - 两库独立迁移，保留 ID、机构隔离、日期、金额整数、密码哈希、会话、通知、审计及全部原始字段。
 - 正式部署使用 `kebao` 命名空间；`kebao_e2e` 用于独立回归，禁止混合两库。
+- 平台管理员密码恢复保留原有版本规则：仅更高 `PLATFORM_ADMIN_PASSWORD_VERSION` 更新密码并注销平台旧会话，同版本不覆盖用户已改密码。
 - 维格云是生产唯一持久化数据源；内存仅用于查询和事务执行，重启必须恢复已提交状态。
 - 保留本地 PostgreSQL 适配及历史迁移文件，用于数据提取、兼容及回滚；Render 维格云模式不连接 PostgreSQL，不执行 Prisma migrate/seed。
 
