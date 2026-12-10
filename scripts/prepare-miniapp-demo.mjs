@@ -67,14 +67,16 @@ const classroom = await ensure("classrooms", { name: "演示多功能教室", ca
 const guardian = await ensure("guardians", { name: "演示家长", phone: "13800001099" }, (item) => item.phone === "13800001099");
 const teacher = await ensure("teachers", { name: "演示教师", phone: "13800002099", specialty: "书法、钢琴、绘画" }, (item) => item.phone === "13800002099");
 const student = await ensure("students", { name: "演示学员", remark: "小程序公开演示专用" });
-await api(`/admin/students/${student.id}/guardians`, {
-  guardians: [
-    ...(student.guardians ?? []).filter((item) => item.id !== guardian.id).map((item) => ({
-      guardianId: item.id, relationship: item.relationship, isPrimary: false,
-    })),
-    { guardianId: guardian.id, relationship: "家长", isPrimary: true },
-  ],
-}, {}, "PUT");
+if (!(student.guardians ?? []).some(item => item.id === guardian.id && item.isPrimary)) {
+  await api(`/admin/students/${student.id}/guardians`, {
+    guardians: [
+      ...(student.guardians ?? []).filter((item) => item.id !== guardian.id).map((item) => ({
+        guardianId: item.id, relationship: item.relationship, isPrimary: false,
+      })),
+      { guardianId: guardian.id, relationship: "家长", isPrimary: true },
+    ],
+  }, {}, "PUT");
+}
 const now = new Date();
 const day = new Date(now.getTime() + 8 * 3600000).toISOString().slice(0, 10);
 const sessions = await api("/sessions");

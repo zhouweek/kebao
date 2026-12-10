@@ -3,7 +3,7 @@ import Taro, { useDidShow } from "@tarojs/taro";
 import { useState } from "react";
 import {
   loginWithWechat,
-  loginWithWechatDemo,
+  loginDemoAccount,
   type LoginUser,
 } from "../../api/auth";
 import { getErrorMessage } from "../../api/client";
@@ -122,7 +122,7 @@ export default function IdentityPage() {
     const normalizedOrganizationCode = organizationCode.trim();
     const normalizedPhone = phone.trim();
     void completeLogin(
-      () => loginWithWechatDemo(normalizedOrganizationCode, normalizedPhone),
+      () => loginDemoAccount(normalizedOrganizationCode, normalizedPhone),
       {
         organizationCode: normalizedOrganizationCode,
         phone: normalizedPhone,

@@ -359,6 +359,7 @@ export function buildApp(
       path === "/auth/admin/login" ||
       path === "/auth/wechat/login" ||
       path === "/auth/wechat/demo-login" ||
+      path === "/auth/demo/login" ||
       path === "/auth/refresh"
     ) {
       return;
@@ -442,6 +443,33 @@ export function buildApp(
       );
       return reply
         .header("Cache-Control", "no-store")
+        .send({ data: { ...result.tokens, user: publicUser(result.user) } });
+    },
+  );
+
+  app.post<{ Body: { organizationCode: string; phone: string } }>(
+    "/auth/demo/login",
+    {
+      schema: {
+        body: {
+          type: "object",
+          required: ["organizationCode", "phone"],
+          properties: {
+            organizationCode: { type: "string", minLength: 1, maxLength: 64 },
+            phone: { type: "string", enum: ["13800001099", "13800002099"] },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!options.wechatDemoPhoneLoginEnabled) {
+        throw new DomainError("DEMO_LOGIN_DISABLED", "公开演示登录未启用", 403);
+      }
+      const result = await authService.loginPublicDemoAccount(
+        request.body.organizationCode, request.body.phone,
+      );
+      return reply.header("Cache-Control", "no-store")
         .send({ data: { ...result.tokens, user: publicUser(result.user) } });
     },
   );

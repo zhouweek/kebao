@@ -56,11 +56,35 @@ try {
   checks++;
   assert.equal(resolved, 7);
   checks++;
+  for (const phone of ["13800001099", "13800002099", "13800001099", "13800002099"]) {
+    const response = await app.inject({
+      method: "POST", url: "/auth/demo/login", payload: { organizationCode: "DEMO", phone },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.json().data.user.role, phone === "13800001099" ? "GUARDIAN" : "TEACHER");
+    checks += 2;
+  }
+  assert.equal(resolved, 7, "Public demo does not consume WeChat login codes");
+  checks++;
+  for (const [organizationCode, phone, expected] of [
+    ["OTHER", "13800001099", 401], ["DEMO", "13800000001", 400], ["DEMO", "13800001001", 400],
+  ]) {
+    const response = await app.inject({
+      method: "POST", url: "/auth/demo/login", payload: { organizationCode, phone },
+    });
+    assert.equal(response.statusCode, expected);
+    checks++;
+  }
   const disabled = buildApp(repository, { tokenSecret: "test" });
   try {
     assert.equal((await disabled.inject({
       method: "POST", url: "/auth/wechat/demo-login",
       payload: { organizationCode: "DEMO", phone: "13800001099", loginCode: "valid" },
+    })).statusCode, 403);
+    checks++;
+    assert.equal((await disabled.inject({
+      method: "POST", url: "/auth/demo/login",
+      payload: { organizationCode: "DEMO", phone: "13800001099" },
     })).statusCode, 403);
     checks++;
   } finally { await disabled.close(); }

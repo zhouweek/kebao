@@ -53,9 +53,20 @@ export async function loginWithWechatDemo(
   const { code: loginCode } = await Taro.login();
   const response = await request<DataResponse<LoginResponse>>(
     "/auth/wechat/demo-login",
+    { method: "POST", data: { organizationCode, loginCode, phone } },
+  );
+  return persistLogin(response.data);
+}
+
+export async function loginDemoAccount(
+  organizationCode: string,
+  phone: string,
+): Promise<LoginUser> {
+  const response = await request<DataResponse<LoginResponse>>(
+    "/auth/demo/login",
     {
       method: "POST",
-      data: { organizationCode, loginCode, phone },
+      data: { organizationCode, phone },
     },
   );
   return persistLogin(response.data);

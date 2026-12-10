@@ -11,6 +11,10 @@ import { promisify } from "node:util";
 import { DomainError, type UserIdentity, type UserRole } from "./domain.js";
 
 const scrypt = promisify(nodeScrypt);
+const PUBLIC_DEMO_ACCOUNTS: Readonly<Record<string, { role: UserRole; name: string }>> = {
+  "13800001099": { role: "GUARDIAN", name: "演示家长" },
+  "13800002099": { role: "TEACHER", name: "演示教师" },
+};
 
 export interface AuthUser extends UserIdentity {
   name: string;
@@ -182,12 +186,7 @@ export class AuthService {
     openId: string,
   ): Promise<{ user: AuthUser; tokens: TokenPair }> {
     const code = organizationCode.trim().toUpperCase();
-    const demo = code === "DEMO"
-      ? {
-          "13800001099": { role: "GUARDIAN", name: "演示家长" },
-          "13800002099": { role: "TEACHER", name: "演示教师" },
-        }[phone]
-      : undefined;
+    const demo = code === "DEMO" ? PUBLIC_DEMO_ACCOUNTS[phone] : undefined;
     if (!demo) return this.loginWechat(code, phone, openId);
     return this.repository.withTransaction(async () => {
       const user = await this.repository.findAuthUserByOrganizationCodeAndPhone(code, phone);
@@ -196,6 +195,25 @@ export class AuthService {
       }
       // Public, dedicated demo identities remain switchable on the same WeChat.
       // Ordinary identities still use the original exclusive OpenID binding.
+      return this.completeLogin(user);
+    });
+  }
+
+  async loginPublicDemoAccount(
+    organizationCode: string,
+    phone: string,
+  ): Promise<{ user: AuthUser; tokens: TokenPair }> {
+    const demo = organizationCode.trim().toUpperCase() === "DEMO"
+      ? PUBLIC_DEMO_ACCOUNTS[phone]
+      : undefined;
+    if (!demo) {
+      throw new DomainError("DEMO_ACCOUNT_NOT_FOUND", "公开演示账号不存在", 401);
+    }
+    return this.repository.withTransaction(async () => {
+      const user = await this.repository.findAuthUserByOrganizationCodeAndPhone("DEMO", phone);
+      if (!user || user.role !== demo.role || user.name !== demo.name) {
+        throw new DomainError("DEMO_ACCOUNT_NOT_FOUND", "公开演示账号尚未准备好", 401);
+      }
       return this.completeLogin(user);
     });
   }
