@@ -15,13 +15,13 @@ export default defineConfig({
   cache: { enable: false },
   env: {
     TARO_APP_API_BASE_URL: JSON.stringify(
-      process.env.TARO_APP_API_BASE_URL ?? "http://localhost:3000",
+      process.env.TARO_APP_API_BASE_URL ?? "https://kebao-admin.onrender.com",
     ),
     TARO_APP_DEV_IDENTITY_ENABLED: JSON.stringify(
       process.env.TARO_APP_DEV_IDENTITY_ENABLED ?? "false",
     ),
     TARO_APP_WECHAT_DEMO_PHONE_LOGIN_ENABLED: JSON.stringify(
-      process.env.TARO_APP_WECHAT_DEMO_PHONE_LOGIN_ENABLED ?? "false",
+      process.env.TARO_APP_WECHAT_DEMO_PHONE_LOGIN_ENABLED ?? "true",
     ),
   },
   mini: {

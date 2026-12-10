@@ -12,6 +12,7 @@ dist/
 apps/**/dist/
 apps/miniapp/.swc/
 apps/miniapp/project.private.config.json
+.pai/
 
 .trae/
 .trae-html-share-packages/

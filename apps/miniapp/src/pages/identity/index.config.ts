@@ -1,3 +1,3 @@
 export default definePageConfig({
-  navigationBarTitleText: "选择身份",
+  navigationBarTitleText: "家长与教师登录",
 });

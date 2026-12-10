@@ -126,7 +126,7 @@ export default function IdentityPage() {
         <Text className="hero-title">你好，欢迎使用课宝</Text>
         <Text className="hero-subtitle">
           {demoPhoneLoginEnabled
-            ? "输入后台预留手机号并绑定当前微信"
+            ? "使用后台登记的手机号，登录家长端或教师端"
             : "使用微信授权手机号安全登录"}
         </Text>
       </View>
@@ -178,7 +178,7 @@ export default function IdentityPage() {
             }
             onClick={loginDemo}
           >
-            {submitting ? "绑定登录中…" : "绑定微信并登录"}
+            {submitting ? "登录中…" : "微信绑定并登录"}
           </Button>
         ) : (
           <Button
@@ -208,7 +208,7 @@ export default function IdentityPage() {
         )}
         {demoPhoneLoginEnabled ? (
           <Text className="muted">
-            仅用于个人主体演示。手机号必须已由管理员在后台创建。
+            请填写管理员登记的家长或教师手机号，系统会自动进入对应页面。家长需先由管理员绑定孩子。
           </Text>
         ) : null}
       </View>

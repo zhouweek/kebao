@@ -68,9 +68,18 @@ NOTIFICATION_WORKER_INTERVAL_MS=60000
 DEV_IDENTITY_ENABLED=false
 VITE_DEV_IDENTITY_ENABLED=false
 TARO_APP_DEV_IDENTITY_ENABLED=false
+TARO_APP_WECHAT_DEMO_PHONE_LOGIN_ENABLED=true
 PORT=3000
 HOST=0.0.0.0
 ```
+
+当前个人主体微信小程序默认使用“机构编码＋后台登记手机号＋微信绑定”登录，
+默认连接 `https://kebao-admin.onrender.com`。填写机构编码 `DEMO` 和管理员
+登记的家长/教师手机号，点击“微信绑定并登录”，系统按后台角色自动进入对应端；
+家长需先在后台绑定孩子。该入口不使用机构管理员密码，也不调用 `getPhoneNumber`。
+本地联调可通过 `TARO_APP_API_BASE_URL` 覆盖 API 地址；已认证非个人主体需要
+手机号授权登录时，显式设置 `TARO_APP_WECHAT_DEMO_PHONE_LOGIN_ENABLED=false`。
+这些变量在编译时生效，更新后需要重新生成小程序预览码或上传新版本。
 
 执行迁移和开发种子：
 
