@@ -476,7 +476,7 @@ export function buildApp(
         throw new DomainError("WECHAT_NOT_CONFIGURED", "微信登录尚未配置", 503);
       }
       const openId = await options.wechatOpenIdResolver(request.body.loginCode);
-      const result = await authService.loginWechat(
+      const result = await authService.loginWechatDemo(
         request.body.organizationCode.trim(),
         request.body.phone.trim(),
         openId,

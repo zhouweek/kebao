@@ -1,4 +1,4 @@
-import { Button, Checkbox, Input, Label, Text, View } from "@tarojs/components";
+import { Button, Checkbox, Input, Label, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useState } from "react";
 import {
@@ -20,6 +20,10 @@ const IDENTITIES: Identity[] = [
   { role: "parent", id: "student-1", name: "林小满家长" },
   { role: "teacher", id: "teacher-1", name: "王老师" },
 ];
+const DEMO_ACCOUNTS = [
+  { phone: "13800001099", label: "13800001099（演示家长）" },
+  { phone: "13800002099", label: "13800002099（演示老师）" },
+];
 
 function phoneAuthorizationError(detail: {
   errMsg?: string;
@@ -40,8 +44,10 @@ function phoneAuthorizationError(detail: {
 
 export default function IdentityPage() {
   const [current, setCurrent] = useState<Identity | undefined>();
-  const [organizationCode, setOrganizationCode] = useState("");
-  const [phone, setPhone] = useState("");
+  const [organizationCode, setOrganizationCode] = useState(
+    process.env.TARO_APP_WECHAT_DEMO_PHONE_LOGIN_ENABLED === "true" ? "DEMO" : "",
+  );
+  const [phone, setPhone] = useState(DEMO_ACCOUNTS[0]!.phone);
   const [rememberLogin, setRememberLogin] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -53,7 +59,11 @@ export default function IdentityPage() {
   useDidShow(() => {
     setCurrent(getIdentity());
     const remembered = getRememberedLogin();
-    if (remembered) {
+    if (demoPhoneLoginEnabled) {
+      setOrganizationCode("DEMO");
+      setPhone(DEMO_ACCOUNTS.find((account) => account.phone === remembered?.phone)?.phone ?? DEMO_ACCOUNTS[0]!.phone);
+      setRememberLogin(Boolean(remembered));
+    } else if (remembered) {
       setOrganizationCode(remembered.organizationCode);
       setPhone(remembered.phone);
       setRememberLogin(true);
@@ -126,7 +136,7 @@ export default function IdentityPage() {
         <Text className="hero-title">你好，欢迎使用课宝</Text>
         <Text className="hero-subtitle">
           {demoPhoneLoginEnabled
-            ? "使用后台登记的手机号，登录家长端或教师端"
+            ? "选择演示身份，一键体验家长端或老师端"
             : "使用微信授权手机号安全登录"}
         </Text>
       </View>
@@ -134,23 +144,30 @@ export default function IdentityPage() {
       <View className="card">
         <View className="form-field">
           <Text className="title">机构编码</Text>
-          <Input
+          {demoPhoneLoginEnabled ? <Text>DEMO（默认演示机构）</Text> : <Input
             maxlength={64}
             placeholder="请输入所在机构编码"
             value={organizationCode}
             onInput={(event) => setOrganizationCode(event.detail.value)}
-          />
+          />}
         </View>
         {demoPhoneLoginEnabled ? (
           <View className="form-field">
             <Text className="title">手机号</Text>
-            <Input
-              maxlength={11}
-              type="number"
-              placeholder="请输入后台预留手机号"
-              value={phone}
-              onInput={(event) => setPhone(event.detail.value)}
-            />
+            <Picker
+              mode="selector"
+              range={DEMO_ACCOUNTS.map((account) => account.label)}
+              value={Math.max(0, DEMO_ACCOUNTS.findIndex((account) => account.phone === phone))}
+              onChange={(event) => {
+                setPhone(DEMO_ACCOUNTS[Number(event.detail.value)]!.phone);
+                setError("");
+              }}
+            >
+              <View className="demo-account-selector">
+                <Text>{DEMO_ACCOUNTS.find((account) => account.phone === phone)?.label}</Text>
+                <Text> ▾</Text>
+              </View>
+            </Picker>
           </View>
         ) : null}
         {demoPhoneLoginEnabled ? (
@@ -178,7 +195,7 @@ export default function IdentityPage() {
             }
             onClick={loginDemo}
           >
-            {submitting ? "登录中…" : "微信绑定并登录"}
+            {submitting ? "登录中…" : "进入演示"}
           </Button>
         ) : (
           <Button
@@ -208,7 +225,7 @@ export default function IdentityPage() {
         )}
         {demoPhoneLoginEnabled ? (
           <Text className="muted">
-            请填写管理员登记的家长或教师手机号，系统会自动进入对应页面。家长需先由管理员绑定孩子。
+            无需输入信息。家长可为演示学员预约书法、钢琴课程；老师可查看课表和签到。返回本页可切换身份，演示数据为共享数据。
           </Text>
         ) : null}
       </View>

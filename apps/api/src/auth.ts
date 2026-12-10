@@ -176,6 +176,30 @@ export class AuthService {
     });
   }
 
+  async loginWechatDemo(
+    organizationCode: string,
+    phone: string,
+    openId: string,
+  ): Promise<{ user: AuthUser; tokens: TokenPair }> {
+    const code = organizationCode.trim().toUpperCase();
+    const demo = code === "DEMO"
+      ? {
+          "13800001099": { role: "GUARDIAN", name: "演示家长" },
+          "13800002099": { role: "TEACHER", name: "演示教师" },
+        }[phone]
+      : undefined;
+    if (!demo) return this.loginWechat(code, phone, openId);
+    return this.repository.withTransaction(async () => {
+      const user = await this.repository.findAuthUserByOrganizationCodeAndPhone(code, phone);
+      if (!openId || !user || user.role !== demo.role || user.name !== demo.name) {
+        throw new DomainError("WECHAT_USER_NOT_FOUND", "演示账号尚未准备好", 401);
+      }
+      // Public, dedicated demo identities remain switchable on the same WeChat.
+      // Ordinary identities still use the original exclusive OpenID binding.
+      return this.completeLogin(user);
+    });
+  }
+
   async authenticate(accessToken: string): Promise<AuthUser> {
     const payload = this.verifyAccessToken(accessToken);
     const [session, user] = await Promise.all([

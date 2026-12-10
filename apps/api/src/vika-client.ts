@@ -24,21 +24,34 @@ export class VikaClient {
 
   async request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
     const execute = async (): Promise<T> => {
-      const delay = Math.max(0, this.nextRequestAt - Date.now());
-      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
-      this.nextRequestAt = Date.now() + 700;
-      // 不输出请求凭据、响应中的原始业务数据或第三方错误正文。
-      const response = await fetch(`${this.apiBase}${path}`, {
-        method,
-        headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        signal: AbortSignal.timeout(30_000),
-      });
-      const result = await response.json() as { success?: boolean; code?: number; data?: T };
-      if (!response.ok || !result.success || result.data === undefined) {
-        throw new Error(`维格云请求失败：${method} HTTP ${response.status}，错误码 ${result.code ?? "未知"}`);
+      for (let attempt = 0; ; attempt++) {
+        const delay = Math.max(0, this.nextRequestAt - Date.now());
+        if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+        this.nextRequestAt = Date.now() + 1600;
+        // 不输出请求凭据、响应中的原始业务数据或第三方错误正文。
+        const response = await fetch(`${this.apiBase}${path}`, {
+          method,
+          headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+          signal: AbortSignal.timeout(30_000),
+        });
+        if (response.status === 429 && method === "GET" && attempt < 3) {
+          // Other applications can share the same token quota. Reads may retry;
+          // writes still use putMany's remote verification instead of blind retry.
+          const retryAfter = Number(response.headers.get("retry-after"));
+          this.nextRequestAt = Date.now() + Math.max(
+            Math.min(Number.isFinite(retryAfter) ? retryAfter * 1000 : 0, 30000),
+            2000 * 2 ** attempt,
+          );
+          await response.arrayBuffer();
+          continue;
+        }
+        const result = await response.json() as { success?: boolean; code?: number; data?: T };
+        if (!response.ok || !result.success || result.data === undefined) {
+          throw new Error(`维格云请求失败：${method} HTTP ${response.status}，错误码 ${result.code ?? "未知"}`);
+        }
+        return result.data;
       }
-      return result.data;
     };
     const result = this.requestTail.then(execute, execute);
     this.requestTail = result.catch(() => undefined);
