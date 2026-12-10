@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import { MemoryRepository } from "../src/memory-repository.js";
+import { VikaStore, createVikaRepository, decodeSnapshot, encodeSnapshot } from "../src/vika-repository.js";
+import type { VikaSnapshot } from "../src/vika-repository.js";
+import type { VikaRecord, VikaTable } from "../src/vika-client.js";
+
+class Table implements VikaTable {
+  rows = new Map<string, VikaRecord>();
+  failNext = false;
+  writeThenFail = false;
+  async readAll() { return structuredClone([...this.rows.values()]); }
+  async put(key: string, fields: Record<string, unknown>) {
+    if (this.failNext) { this.failNext = false; throw new Error("模拟不可达"); }
+    this.rows.set(key, { recordId: key, fields: { ...structuredClone(fields), "键": key } });
+    if (this.writeThenFail) { this.writeThenFail = false; throw new Error("模拟响应丢失"); }
+  }
+}
+
+function fixture() {
+  const control = new Table(), chunks = new Table(), records = new Table();
+  const store = new VikaStore(control, chunks, records);
+  const memory = new MemoryRepository({
+    organizations: [{ id: "bd", code: "BD" }],
+    platformAccounts: [{ id: "platform", username: "superadmin", name: "超级管理员", passwordHash: "保留原哈希", isActive: true }],
+  });
+  const snapshot: VikaSnapshot = { state: memory.exportState(), sourceTables: { Organization: [{ id: "bd", code: "BD", createdAt: new Date("2026-09-01") }] } };
+  return { control, chunks, records, store, snapshot };
+}
+
+describe("维格云持久化仓储", () => {
+  it("保留 Date、Map、Set、平台密码哈希和原始字段", () => {
+    const { snapshot } = fixture();
+    const restored = decodeSnapshot(encodeSnapshot(snapshot));
+    expect(restored).toEqual(snapshot);
+    expect(restored.sourceTables.Organization?.[0]?.createdAt).toBeInstanceOf(Date);
+    expect(restored.state.platformAccounts).toBeInstanceOf(Map);
+    expect(restored.state.guardians).toBeInstanceOf(Set);
+  });
+
+  it("拒绝缺失集合的快照且不改变既有内存状态", () => {
+    const memory = new MemoryRepository(), before = memory.exportState();
+    const invalid = { ...before };
+    delete invalid.users;
+    expect(() => memory.importState(invalid)).toThrow("users");
+    expect(memory.exportState()).toEqual(before);
+  });
+
+  it("未迁入数据库时拒绝启动", async () => {
+    const { store } = fixture();
+    await expect(store.load()).rejects.toThrow("禁止创建演示数据");
+  });
+
+  it("写入成功后新实例恢复相同机构和平台账号", async () => {
+    const { store, snapshot } = fixture();
+    await store.commit(snapshot, true);
+    const repository = createVikaRepository(store, await store.load());
+    await repository.createPlatformOrganization({ id: "new", code: "NEW", name: "新机构" });
+    const restarted = createVikaRepository(store, await store.load());
+    expect((await restarted.getPlatformOrganization("new"))?.name).toBe("新机构");
+    expect((await restarted.findPlatformAccount("superadmin"))?.passwordHash).toBe("保留原哈希");
+  });
+
+  it("业务事务抛错时不持久化部分修改", async () => {
+    const { store, snapshot } = fixture();
+    await store.commit(snapshot, true);
+    const repository = createVikaRepository(store, await store.load());
+    await expect(repository.withTransaction(async () => {
+      await repository.createPlatformOrganization({ id: "failed", code: "FAILED", name: "失败机构" });
+      throw new Error("业务失败");
+    })).rejects.toThrow("业务失败");
+    expect(await repository.getPlatformOrganization("failed")).toBeUndefined();
+    const restarted = createVikaRepository(store, await store.load());
+    expect(await restarted.getPlatformOrganization("failed")).toBeUndefined();
+  });
+
+  it("串行执行并发创建相同机构编码，仅提交一次", async () => {
+    const { store, snapshot } = fixture();
+    await store.commit(snapshot, true);
+    const repository = createVikaRepository(store, await store.load());
+    const results = await Promise.allSettled(["one", "two"].map((id) =>
+      repository.createPlatformOrganization({ id, code: "SAME", name: id }),
+    ));
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect((await repository.listPlatformOrganizations()).filter((row) => row.code === "SAME")).toHaveLength(1);
+  });
+
+  it("分片失败不切换 manifest，下一次调用恢复旧提交", async () => {
+    const { store, snapshot, chunks } = fixture();
+    await store.commit(snapshot, true);
+    const repository = createVikaRepository(store, await store.load());
+    chunks.failNext = true;
+    await expect(repository.createPlatformOrganization({ id: "failed", code: "FAILED", name: "失败" })).rejects.toMatchObject({ statusCode: 503 });
+    expect(await repository.getPlatformOrganization("failed")).toBeUndefined();
+  });
+
+  it("manifest 成功但响应丢失时重新读取真实已提交状态", async () => {
+    const { store, snapshot, control } = fixture();
+    await store.commit(snapshot, true);
+    const repository = createVikaRepository(store, await store.load());
+    control.writeThenFail = true;
+    await expect(repository.createPlatformOrganization({ id: "saved", code: "SAVED", name: "已提交" })).rejects.toMatchObject({ statusCode: 503 });
+    expect((await repository.getPlatformOrganization("saved"))?.name).toBe("已提交");
+  });
+
+  it("快照损坏或丢失时明确拒绝恢复", async () => {
+    const { store, snapshot, chunks } = fixture();
+    await store.commit(snapshot, true);
+    chunks.rows.get("A:0")!.fields["内容"] = "损坏";
+    await expect(store.load()).rejects.toThrow("SHA-256");
+    chunks.rows.delete("A:0");
+    await expect(store.load()).rejects.toThrow("分片缺失");
+  });
+
+  it("已存在数据库禁止初始化覆盖", async () => {
+    const { store, snapshot } = fixture();
+    await store.commit(snapshot, true);
+    await expect(store.commit(snapshot, true)).rejects.toThrow("禁止覆盖");
+  });
+
+  it("远端修订改变后拒绝旧状态提交", async () => {
+    const { store, snapshot, control } = fixture();
+    await store.commit(snapshot, true);
+    const row = control.rows.get("manifest")!;
+    const manifest = JSON.parse(String(row.fields["内容"]));
+    manifest.revision += 1;
+    row.fields["内容"] = JSON.stringify(manifest);
+    await expect(store.commit(snapshot)).rejects.toThrow("其他实例");
+  });
+});

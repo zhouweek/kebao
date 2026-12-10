@@ -2,6 +2,7 @@
 .trae
 .env
 .env.*
+backups
 !.env.example
 node_modules
 **/node_modules

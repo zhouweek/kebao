@@ -118,6 +118,47 @@ export class MemoryRepository implements Repository, PlatformRepository {
   private readonly transactions = new AsyncLocalStorage<boolean>();
   private transactionTail: Promise<void> = Promise.resolve();
 
+  /** 导出全部业务集合，锁与异步上下文不属于持久化数据。 */
+  exportState(): Record<string, Map<string, unknown> | Set<string>> {
+    return structuredClone(this.stateCollections());
+  }
+
+  /** 恢复已提交状态；禁止用缺失集合替换为演示数据。 */
+  importState(state: Record<string, Map<string, unknown> | Set<string>>): void {
+    const collections = this.stateCollections();
+    for (const [name, target] of Object.entries(collections)) {
+      const source = state[name];
+      if (!source || source.constructor !== target.constructor) {
+        throw new Error(`仓储快照缺少有效集合：${name}`);
+      }
+    }
+    for (const [name, target] of Object.entries(collections)) {
+      const source = structuredClone(state[name]!);
+      target.clear();
+      if (target instanceof Map && source instanceof Map) {
+        for (const [key, value] of source) target.set(key, value);
+      } else if (target instanceof Set && source instanceof Set) {
+        for (const key of source) target.add(key);
+      }
+    }
+  }
+
+  private stateCollections(): Record<string, Map<string, unknown> | Set<string>> {
+    return {
+      organizations: this.organizations, organizationRecords: this.organizationRecords,
+      users: this.users, authSessions: this.authSessions,
+      platformAccounts: this.platformAccounts, platformSessions: this.platformSessions,
+      platformAudits: this.platformAudits, tenantAdminEmails: this.tenantAdminEmails,
+      guardians: this.guardians, sessions: this.sessions, students: this.students,
+      bookings: this.bookings, notifications: this.notifications,
+      notificationDeliveries: this.notificationDeliveries, auditLogs: this.auditLogs,
+      series: this.series, masterData: this.masterData, coursePackages: this.coursePackages,
+      coursePurchases: this.coursePurchases, studentEntitlements: this.studentEntitlements,
+      creditLedgers: this.creditLedgers, creditReservations: this.creditReservations,
+      entitlementValidityChanges: this.entitlementValidityChanges,
+    };
+  }
+
   constructor(seed: MemorySeed = {}) {
     this.organizations.set("org-development", "DEMO");
     this.saveOrganization({ id: "org-development", code: "DEMO", name: "开发机构" });
@@ -392,11 +433,13 @@ export class MemoryRepository implements Repository, PlatformRepository {
   }
 
   async touchUserLastLogin(
-    _userId: string,
-    _organizationId: string,
-    _at: Date,
+    userId: string,
+    organizationId: string,
+    at: Date,
   ): Promise<void> {
-    // 内存仓储不持久化展示字段，仅保持与数据库仓储一致的接口。
+    const key = this.key(organizationId, userId);
+    const user = this.users.get(key);
+    if (user) this.users.set(key, { ...user, lastLoginAt: at, updatedAt: at });
   }
 
   async findPlatformAccount(username: string): Promise<PlatformAccount | undefined> {
@@ -448,7 +491,10 @@ export class MemoryRepository implements Repository, PlatformRepository {
     }
   }
 
-  async touchPlatformLastLogin(_accountId: string, _at: Date): Promise<void> {}
+  async touchPlatformLastLogin(accountId: string, at: Date): Promise<void> {
+    const account = this.platformAccounts.get(accountId);
+    if (account) this.platformAccounts.set(accountId, { ...account, lastLoginAt: at, updatedAt: at });
+  }
 
   async updatePlatformPassword(
     accountId: string,
@@ -579,6 +625,8 @@ export class MemoryRepository implements Repository, PlatformRepository {
       wechatOpenId: null,
       isActive: true,
       mustChangePassword: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
     this.users.set(this.key(input.organizationId, input.id), user);
     this.tenantAdminEmails.set(this.key(input.organizationId, input.id), input.email ?? null);
@@ -1848,6 +1896,7 @@ export class MemoryRepository implements Repository, PlatformRepository {
     if (resource === "teachers" || resource === "guardians") {
       const current = this.users.get(this.key(organizationId, item.id));
       this.users.set(this.key(organizationId, item.id), {
+        ...current,
         id: item.id,
         organizationId,
         role: resource === "teachers" ? "TEACHER" : "GUARDIAN",
@@ -1857,6 +1906,8 @@ export class MemoryRepository implements Repository, PlatformRepository {
         wechatOpenId: current?.wechatOpenId ?? null,
         isActive: item.isActive,
         mustChangePassword: current?.mustChangePassword ?? false,
+        createdAt: current?.createdAt ?? item.createdAt,
+        updatedAt: item.updatedAt,
       });
     } else if (resource === "students") {
       this.students.set(this.key(organizationId, item.id), {
@@ -1924,9 +1975,9 @@ export class MemoryRepository implements Repository, PlatformRepository {
       email: this.tenantAdminEmails.get(this.key(user.organizationId, user.id)) ?? null,
       isActive: user.isActive,
       mustChangePassword: user.mustChangePassword,
-      lastLoginAt: null,
-      createdAt: now,
-      updatedAt: now,
+      lastLoginAt: user.lastLoginAt ?? null,
+      createdAt: user.createdAt ?? now,
+      updatedAt: user.updatedAt ?? now,
     };
   }
 }

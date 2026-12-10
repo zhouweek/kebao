@@ -9,14 +9,21 @@ services:
     dockerContext: .
     healthCheckPath: /ready
     autoDeployTrigger: commit
-    initialDeployHook: cd /app/apps/api && ./node_modules/.bin/prisma db seed
     envVars:
       - key: NODE_ENV
         value: production
-      - key: DATABASE_URL
-        fromDatabase:
-          name: kebao-postgres
-          property: connectionString
+      - key: STORAGE_PROVIDER
+        value: vika
+      - key: VIKA_SINGLE_WRITER
+        value: "true"
+      - key: VIKA_TOKEN
+        sync: false
+      - key: VIKA_CONTROL_ID
+        sync: false
+      - key: VIKA_CHUNKS_ID
+        sync: false
+      - key: VIKA_RECORDS_ID
+        sync: false
       - key: AUTH_TOKEN_SECRET
         generateValue: true
       - key: PLATFORM_AUTH_TOKEN_SECRET
@@ -65,12 +72,3 @@ services:
         value: trial
       - key: WECHAT_SUBSCRIBE_LANGUAGE
         value: zh_CN
-
-databases:
-  - name: kebao-postgres
-    databaseName: kebao
-    user: kebao
-    region: singapore
-    plan: free
-    postgresMajorVersion: "16"
-    ipAllowList: []

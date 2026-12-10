@@ -15,6 +15,10 @@ export interface PlatformAccount {
   passwordHash: string;
   isActive: boolean;
   mustChangePassword: boolean;
+  passwordVersion?: number;
+  lastLoginAt?: Date | null;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export interface PlatformSession {

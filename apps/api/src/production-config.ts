@@ -1,6 +1,8 @@
 export interface RuntimeConfig {
   nodeEnv: "development" | "test" | "production";
   databaseUrl?: string;
+  storageProvider: "memory" | "postgres" | "vika";
+  vika?: { token: string; controlId: string; chunksId: string; recordsId: string };
   tokenSecret: string;
   platformTokenSecret: string;
   developmentIdentityEnabled: boolean;
@@ -42,6 +44,8 @@ export function loadRuntimeConfig(
       ? env.NODE_ENV
       : "development";
   const databaseUrl = env.DATABASE_URL?.trim() || undefined;
+  const provider = env.STORAGE_PROVIDER?.trim() || (databaseUrl || nodeEnv === "production" ? "postgres" : "memory");
+  if (!["memory", "postgres", "vika"].includes(provider)) throw new Error("STORAGE_PROVIDER 格式不正确");
   const tokenSecret = env.AUTH_TOKEN_SECRET ?? "development-only-change-me";
   const platformTokenSecret =
     env.PLATFORM_AUTH_TOKEN_SECRET ?? `${tokenSecret}:platform`;
@@ -50,6 +54,7 @@ export function loadRuntimeConfig(
   const metricsToken = env.METRICS_TOKEN?.trim() || undefined;
   const config: RuntimeConfig = {
     nodeEnv,
+    storageProvider: provider as RuntimeConfig["storageProvider"],
     tokenSecret,
     platformTokenSecret,
     developmentIdentityEnabled,
@@ -65,11 +70,24 @@ export function loadRuntimeConfig(
     trustProxy: env.TRUST_PROXY === "true",
   };
   if (databaseUrl) config.databaseUrl = databaseUrl;
+  if (provider === "vika") {
+    const token = env.VIKA_TOKEN?.trim();
+    const controlId = env.VIKA_CONTROL_ID?.trim();
+    const chunksId = env.VIKA_CHUNKS_ID?.trim();
+    const recordsId = env.VIKA_RECORDS_ID?.trim();
+    if (!token || !controlId || !chunksId || !recordsId ||
+      ![controlId, chunksId, recordsId].every((id) => /^dst[A-Za-z0-9]+$/.test(id))) {
+      throw new Error("维格云模式必须配置 VIKA_TOKEN 和三个有效维格表 ID");
+    }
+    if (env.VIKA_SINGLE_WRITER !== "true") throw new Error("维格云模式必须明确设置 VIKA_SINGLE_WRITER=true 并保证单写入实例");
+    config.vika = { token, controlId, chunksId, recordsId };
+  }
   if (metricsToken) config.metricsToken = metricsToken;
 
   if (nodeEnv === "production") {
     const errors: string[] = [];
-    if (!databaseUrl) errors.push("DATABASE_URL 必填");
+    if (provider === "memory") errors.push("生产环境禁止使用无持久化内存仓储");
+    if (provider === "postgres" && !databaseUrl) errors.push("DATABASE_URL 必填");
     if (
       tokenSecret.length < 32 ||
       tokenSecret === "development-only-change-me" ||

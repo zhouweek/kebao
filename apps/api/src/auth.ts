@@ -19,6 +19,9 @@ export interface AuthUser extends UserIdentity {
   wechatOpenId: string | null;
   isActive: boolean;
   mustChangePassword: boolean;
+  lastLoginAt?: Date | null;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export interface AuthSession {

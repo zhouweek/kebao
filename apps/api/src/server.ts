@@ -10,14 +10,23 @@ import {
 } from "./notification-worker.js";
 import { WechatApi } from "./wechat.js";
 import { loadRuntimeConfig } from "./production-config.js";
+import { VikaClient } from "./vika-client.js";
+import { VikaStore, createVikaRepository } from "./vika-repository.js";
 
 const config = loadRuntimeConfig();
-const prisma = config.databaseUrl ? new PrismaClient() : undefined;
-const repository = prisma
+const prisma = config.storageProvider === "postgres" ? new PrismaClient() : undefined;
+const vikaClient = config.vika ? new VikaClient(config.vika.token) : undefined;
+const vikaStore = config.vika && vikaClient ? new VikaStore(
+  vikaClient.table(config.vika.controlId), vikaClient.table(config.vika.chunksId),
+  vikaClient.table(config.vika.recordsId),
+) : undefined;
+const repository = vikaStore
+  ? createVikaRepository(vikaStore, await vikaStore.load())
+  : prisma
   ? new PrismaRepository(prisma)
   : new MemoryRepository(createDevelopmentSeed());
-const developmentIdentityEnabled = !prisma || config.developmentIdentityEnabled;
-if (prisma && config.tokenSecret === "development-only-change-me") {
+const developmentIdentityEnabled = config.storageProvider === "memory" || config.developmentIdentityEnabled;
+if (config.storageProvider !== "memory" && config.tokenSecret === "development-only-change-me") {
   throw new Error("连接数据库时必须设置 AUTH_TOKEN_SECRET");
 }
 
@@ -54,7 +63,7 @@ const app = buildApp(repository, {
     windowMs: config.rateLimitWindowMs,
   },
   ...(config.metricsToken ? { metricsToken: config.metricsToken } : {}),
-  readinessCheck: prisma
+  readinessCheck: vikaStore ? () => vikaStore.checkReady() : prisma
     ? async () => {
         await prisma.$queryRaw`SELECT 1`;
       }
@@ -103,7 +112,7 @@ try {
   }
   await app.listen({ port, host });
   app.log.info(
-    { host, port, repository: prisma ? "prisma" : "memory" },
+    { host, port, repository: config.storageProvider },
     "课宝 API 已启动",
   );
 } catch (error) {

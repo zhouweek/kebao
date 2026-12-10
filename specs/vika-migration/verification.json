@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-10T03:05:01.734Z",
+  "namespace": "kebao_e2e",
+  "realVikaApi": true,
+  "total": 15,
+  "passed": 15,
+  "results": [
+    {
+      "name": "/health 健康验证",
+      "passed": true
+    },
+    {
+      "name": "/ready 健康验证",
+      "passed": true
+    },
+    {
+      "name": "campuses 云端恢复及展示字段验证",
+      "passed": true
+    },
+    {
+      "name": "classrooms 云端恢复及展示字段验证",
+      "passed": true
+    },
+    {
+      "name": "courses 云端恢复及展示字段验证",
+      "passed": true
+    },
+    {
+      "name": "teachers 云端恢复及展示字段验证",
+      "passed": true
+    },
+    {
+      "name": "guardians 云端恢复及展示字段验证",
+      "passed": true
+    },
+    {
+      "name": "students 云端恢复及展示字段验证",
+      "passed": true
+    },
+    {
+      "name": "未认证请求拒绝",
+      "passed": true
+    },
+    {
+      "name": "真实云端新增课包提交",
+      "passed": true
+    },
+    {
+      "name": "并发购课幂等",
+      "passed": true
+    },
+    {
+      "name": "新实例从维格云恢复购课权益与唯一流水",
+      "passed": true
+    },
+    {
+      "name": "多机构隔离",
+      "passed": true
+    },
+    {
+      "name": "真实云端事务异常不提交",
+      "passed": true
+    },
+    {
+      "name": "验收结束恢复独立测试基线",
+      "passed": true
+    }
+  ]
+}
