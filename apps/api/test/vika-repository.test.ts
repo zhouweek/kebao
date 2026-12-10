@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MemoryRepository } from "../src/memory-repository.js";
 import { VikaStore, createVikaRepository, decodeSnapshot, encodeSnapshot } from "../src/vika-repository.js";
 import type { VikaSnapshot } from "../src/vika-repository.js";
@@ -82,6 +82,68 @@ describe("维格云持久化仓储", () => {
     ));
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     expect((await repository.listPlatformOrganizations()).filter((row) => row.code === "SAME")).toHaveLength(1);
+  });
+
+  it("无写入时只读查询不克隆整库，也不进入持久化队列", async () => {
+    const { snapshot } = fixture();
+    const store = {
+      load: vi.fn(),
+      commit: vi.fn(),
+    } as unknown as VikaStore;
+    const repository = createVikaRepository(store, snapshot);
+    const exportState = vi.spyOn(
+      MemoryRepository.prototype,
+      "exportState",
+    );
+
+    const [organization, account] = await Promise.all([
+      repository.getPlatformOrganization("bd"),
+      repository.findPlatformAccount("superadmin"),
+    ]);
+
+    expect(organization?.code).toBe("BD");
+    expect(account?.passwordHash).toBe("保留原哈希");
+    expect(exportState).not.toHaveBeenCalled();
+    expect(store.commit).not.toHaveBeenCalled();
+    exportState.mockRestore();
+  });
+
+  it("写入提交期间的读取等待提交完成，避免读到未提交状态", async () => {
+    const { snapshot } = fixture();
+    let releaseCommit!: () => void;
+    let commitStarted!: () => void;
+    const commitStartedPromise = new Promise<void>((resolve) => {
+      commitStarted = resolve;
+    });
+    const commitGate = new Promise<void>((resolve) => {
+      releaseCommit = resolve;
+    });
+    const store = {
+      load: vi.fn(),
+      commit: vi.fn(async () => {
+        commitStarted();
+        await commitGate;
+      }),
+    } as unknown as VikaStore;
+    const repository = createVikaRepository(store, snapshot);
+    const write = repository.createPlatformOrganization({
+      id: "pending",
+      code: "PENDING",
+      name: "待提交机构",
+    });
+    await commitStartedPromise;
+
+    let readCompleted = false;
+    const read = repository.getPlatformOrganization("pending").then((value) => {
+      readCompleted = true;
+      return value;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(readCompleted).toBe(false);
+
+    releaseCommit();
+    await write;
+    expect((await read)?.name).toBe("待提交机构");
   });
 
   it("分片失败不切换 manifest，下一次调用恢复旧提交", async () => {

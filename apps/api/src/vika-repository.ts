@@ -155,8 +155,62 @@ export function createVikaRepository(store: VikaStore, initial: VikaSnapshot): M
   memory.importState(initial.state);
   const scope = new AsyncLocalStorage<boolean>();
   let tail: Promise<unknown> = Promise.resolve();
+  let pendingWrites = 0;
   let uncertain = false;
   const internal = new Set(["exportState", "importState", "constructor"]);
+  const readOnly = new Set([
+    "organizationExists",
+    "isOrganizationActive",
+    "listOrganizationIds",
+    "getUserIdentity",
+    "findAuthUserByOrganizationCodeAndPhone",
+    "getAuthUser",
+    "getAuthSessionById",
+    "getAuthSessionByRefreshTokenHash",
+    "findPlatformAccount",
+    "getPlatformAccount",
+    "getPlatformSessionById",
+    "getPlatformSessionByRefreshTokenHash",
+    "listPlatformOrganizations",
+    "getPlatformOrganization",
+    "listPlatformTenantAdmins",
+    "listPlatformAudits",
+    "isGuardianOfStudent",
+    "listGuardianStudents",
+    "listMasterData",
+    "getMasterData",
+    "listCoursePackages",
+    "getCoursePackage",
+    "findCoursePurchaseByIdempotencyKey",
+    "listCoursePurchases",
+    "listStudentEntitlements",
+    "getStudentEntitlement",
+    "listUsableStudentEntitlements",
+    "getCoursePurchase",
+    "getCreditReservationByBooking",
+    "listExpiredCreditReservations",
+    "listCreditLedgers",
+    "listCreditLedgerPage",
+    "listBookingCreditLedgers",
+    "listEntitlementValidityChanges",
+    "listSessions",
+    "getSession",
+    "getSeries",
+    "listSeriesSessions",
+    "getStudent",
+    "listBookings",
+    "listAdminBookings",
+    "getBooking",
+    "findBooking",
+    "listGuardianIdsByStudentIds",
+    "listNotifications",
+    "getNotification",
+    "getUserWechatOpenId",
+    "listDueNotificationDeliveries",
+    "getNotificationDelivery",
+    "listAdminNotificationDeliveries",
+    "listAuditLogs",
+  ]);
   return new Proxy(memory, {
     get(target, property) {
       const method = Reflect.get(target, property);
@@ -165,6 +219,24 @@ export function createVikaRepository(store: VikaStore, initial: VikaSnapshot): M
       }
       return (...args: unknown[]) => {
         if (scope.getStore()) return method.apply(target, args);
+        if (readOnly.has(String(property))) {
+          if (!uncertain && pendingWrites === 0) {
+            return method.apply(target, args);
+          }
+          const invokeRead = async () => {
+            if (uncertain) {
+              const restored = await store.load();
+              target.importState(restored.state);
+              initial.sourceTables = restored.sourceTables;
+              uncertain = false;
+            }
+            return method.apply(target, args);
+          };
+          const readResult = tail.then(invokeRead, invokeRead);
+          tail = readResult.catch(() => undefined);
+          return readResult;
+        }
+        pendingWrites += 1;
         const invoke = async () => {
           if (uncertain) {
             const restored = await store.load();
@@ -193,8 +265,11 @@ export function createVikaRepository(store: VikaStore, initial: VikaSnapshot): M
           return value;
         };
         const result = tail.then(invoke, invoke);
-        tail = result.catch(() => undefined);
-        return result;
+        const tracked = result.finally(() => {
+          pendingWrites -= 1;
+        });
+        tail = tracked.catch(() => undefined);
+        return tracked;
       };
     },
   });
