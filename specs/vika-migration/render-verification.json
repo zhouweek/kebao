@@ -1,8 +1,13 @@
 {
-  "date": "2026-12-10T03:47:59.895Z",
+  "date": "2026-12-10T04:59:16.850Z",
   "base": "https://kebao-admin.onrender.com",
-  "lastVerifiedRenderVersion": "13c7518",
-  "cloudRevision": 8,
+  "expectedVersion": "1edcff6",
+  "verifiedRenderVersion": "1edcff6",
+  "renderDeployId": "dep-dcd32ci9lscs73ds8udg",
+  "renderStatus": "Live",
+  "dockerCommandCleared": true,
+  "autoDeploy": "off",
+  "cloudRevision": 10,
   "total": 14,
   "passed": 14,
   "results": [

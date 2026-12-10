@@ -11,12 +11,13 @@
 - 保留原有本机 PostgreSQL 和历史迁移用于提取、备份及回滚；生产维格云模式不连接 PostgreSQL，不执行 Prisma migrate 或演示 seed。
 - 未删除或更改 Render 旧数据库订阅。应用已无数据库依赖；账户层面是否仍有旧服务费用需以 Render Billing 为准。
 
-## 最终部署阻塞
+## 最终上线结果
 
-- 最终业务代码 `b503d63` 已推送；尚未确认最终版本在 Render 为 Live。
-- 自动部署已在界面确认 Off。暂停旧实例后恢复服务会启动旧镜像，因此改用不访问数据库的维护进程作为升级过渡。
-- Render Docker Command 已保存临时维护 HTTP 命令。它在 `/health`、`/ready` 返回 200，业务接口返回 503，不访问维格云。最终部署成功后必须清空此字段并部署正常业务版本。
-- 手动部署请求提示 `Failed to fetch (api.render.com)`。不能据此认定部署请求未被接收，需要先查看部署列表及日志再决定是否重试。
-- 随后桌面工具返回 `SDK error: ordinary desktop lock state changed`，无法继续操作 Render；本机没有 Render CLI。
-- 阻塞发生后公网曾短暂返回 HTTP 503；最后一次检查 `/health`、`/ready` 已恢复 HTTP 200。最终兼容版本和控制台启动命令仍未复核，不能将健康恢复视为最终部署验收通过。
-- 桌面解锁后：核对实际部署状态；先确认维护进程已上线且旧业务实例退出，再清空 Docker Command、部署最终业务版本、复查健康及业务接口；重新生成公网验收记录并完成清单。
+- 最终运行版本为 `1edcff6`（包含 `b503d63` 的维格云平台密码恢复），Render 部署 ID `dep-dcd32ci9lscs73ds8udg`，控制台已确认 `Deploy succeeded | Live`。
+- 已先部署不访问数据库的维护进程，部署 ID `dep-dcd30q8u01pc73872ds0`；确认 Live 且公网返回 maintenance 后，再清空 Docker Command 并部署正式业务版本。旧业务与新业务没有同时作为维格云写入实例运行。
+- Render 自动部署为 Off，Docker Command 已清空，使用镜像默认正式入口。保留 Free Docker Web 档、`/ready` 健康路径及现有认证与微信配置。
+- 最终公网验收在 2026-12-10 12:59（北京时间）完成，14/14 通过；`/health`、`/ready`、后台及平台入口均返回 200，未认证业务访问返回 401。
+- 数据展示数量：校区 1、教室 1、课程 1、教师 2、家长 2、学生 1，与迁入主库一致。
+- 直接读取维格云已提交快照，SHA-256 校验通过，revision 为 10；确认本次公网登录会话存在且退出后已注销，证明生产写入实际落在维格云。
+- [部署成功截图](evidence/render-live.jpg)；[启动命令已清空及自动部署 Off 截图](evidence/render-settings.jpg)；[公网验收明细](render-verification.json)。
+- 先前的 `Failed to fetch (api.render.com)` 和桌面锁定问题均已绕过，所有执行任务及验收项现已完成。
