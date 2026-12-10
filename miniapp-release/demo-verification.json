@@ -1,0 +1,90 @@
+{
+  "verifiedAt": "2026-12-10T06:31:33.283Z",
+  "passed": 20,
+  "results": [
+    {
+      "name": "公网健康检查",
+      "passed": true
+    },
+    {
+      "name": "维格云就绪检查",
+      "passed": true
+    },
+    {
+      "name": "演示账号会话正常刷新",
+      "passed": true
+    },
+    {
+      "name": "真实微信家长身份",
+      "passed": true
+    },
+    {
+      "name": "同微信切换真实老师身份",
+      "passed": true
+    },
+    {
+      "name": "家长已绑定演示学员",
+      "passed": true
+    },
+    {
+      "name": "17个已发布课次家长可见",
+      "passed": true
+    },
+    {
+      "name": "老师仅查看自己的课次",
+      "passed": true
+    },
+    {
+      "name": "家长无管理员权限",
+      "passed": true
+    },
+    {
+      "name": "老师无管理员权限",
+      "passed": true
+    },
+    {
+      "name": "老师无家长学生权限",
+      "passed": true
+    },
+    {
+      "name": "三门课程均有可用课时权益",
+      "passed": true
+    },
+    {
+      "name": "禁止将家长账号当学生预约",
+      "passed": true
+    },
+    {
+      "name": "家长预约成功",
+      "passed": true
+    },
+    {
+      "name": "预约预占1课时且不提前核销",
+      "passed": true
+    },
+    {
+      "name": "重复预约幂等",
+      "passed": true
+    },
+    {
+      "name": "老师名单可见家长预约",
+      "passed": true
+    },
+    {
+      "name": "取消测试预约成功",
+      "passed": true
+    },
+    {
+      "name": "取消释放预占，原课时余额恢复",
+      "passed": true
+    },
+    {
+      "name": "退出测试管理员会话",
+      "passed": true
+    }
+  ],
+  "testedBookingId": "7e31cf5a-dc64-4ee4-9ee0-51ce3a0827fb",
+  "sessionId": "325ef4ec-4414-4975-98d6-57c295f2b5e4",
+  "realWechatLogin": "开发者工具实际wx.login，未模拟登录码",
+  "phoneTested": false
+}

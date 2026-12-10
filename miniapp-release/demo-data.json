@@ -1,0 +1,138 @@
+{
+  "preparedAt": "2026-12-10T06:28:11.836Z",
+  "base": "https://kebao-admin.onrender.com",
+  "guardian": {
+    "id": "7843882e-ddd5-4f69-a6bd-1b4ff630125b",
+    "name": "演示家长",
+    "phone": "13800001099"
+  },
+  "teacher": {
+    "id": "8ac27281-9397-4791-ad9e-e6eb1dc1ee22",
+    "name": "演示教师",
+    "phone": "13800002099"
+  },
+  "student": {
+    "id": "c9c648ea-b282-452d-9f4c-c56eb25883a0",
+    "name": "演示学员"
+  },
+  "courses": [
+    {
+      "id": "0cf0bf44-4254-4e6e-a35a-c688136327a6",
+      "name": "书法课"
+    },
+    {
+      "id": "441590fa-5182-485a-810e-13310c4037ca",
+      "name": "钢琴课"
+    },
+    {
+      "id": "f8a370d7-0e7b-44cf-a5e0-185b672235d1",
+      "name": "绘画课"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "325ef4ec-4414-4975-98d6-57c295f2b5e4",
+      "courseName": "书法课",
+      "startsAt": "2026-12-10T09:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "0778b39c-b256-454e-975d-151a751a0be2",
+      "courseName": "钢琴课",
+      "startsAt": "2026-12-10T11:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "eef60e4e-f885-4b0b-b73a-552861af66a3",
+      "courseName": "绘画课",
+      "startsAt": "2026-12-10T13:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "8cfe20cf-36f3-491f-a533-31964ce409b0",
+      "courseName": "书法课",
+      "startsAt": "2026-12-11T09:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "51e09dd2-24e2-4911-9eca-1800bf4a3676",
+      "courseName": "钢琴课",
+      "startsAt": "2026-12-11T11:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "6830e1b7-9806-4f0f-8b7d-d834c468e0d3",
+      "courseName": "绘画课",
+      "startsAt": "2026-12-11T13:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "c6d0e27c-922b-4d04-8ecd-ae0fd459f843",
+      "courseName": "书法课",
+      "startsAt": "2026-12-12T09:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "8ab9abf1-3064-4fed-9828-ab04f7046b8e",
+      "courseName": "钢琴课",
+      "startsAt": "2026-12-12T11:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "a8f56a9b-cb8a-40e4-929c-7edf71f2df29",
+      "courseName": "绘画课",
+      "startsAt": "2026-12-12T13:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "1d62d01e-78b1-43c9-a494-32012fdeca1e",
+      "courseName": "书法课",
+      "startsAt": "2026-12-13T09:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "3246359c-2df4-4855-b85e-cf9f57f5b971",
+      "courseName": "钢琴课",
+      "startsAt": "2026-12-13T11:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "3f76fc85-c890-48f9-9645-4910cdd2d639",
+      "courseName": "书法课",
+      "startsAt": "2026-12-14T09:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "261ae5ed-ef83-4620-88b7-4362738e9f0e",
+      "courseName": "钢琴课",
+      "startsAt": "2026-12-14T11:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "1afbd1cb-9b4f-4803-a911-906f4bee5d87",
+      "courseName": "书法课",
+      "startsAt": "2026-12-15T09:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "8c13cc79-cfb8-4414-b539-976e7ad4c862",
+      "courseName": "钢琴课",
+      "startsAt": "2026-12-15T11:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "93ad476a-1fa8-4890-8d02-d633cd304981",
+      "courseName": "书法课",
+      "startsAt": "2026-12-16T09:00:00.000Z",
+      "status": "PUBLISHED"
+    },
+    {
+      "id": "12d65cd2-31b1-4bd3-9332-13e7619f84d1",
+      "courseName": "钢琴课",
+      "startsAt": "2026-12-16T11:00:00.000Z",
+      "status": "PUBLISHED"
+    }
+  ],
+  "days": 3,
+  "organizationCode": "DEMO"
+}

@@ -1,0 +1,8 @@
+{
+  "checkedAt": "2026-12-10T07:15:15.818Z",
+  "snapshotValidated": true,
+  "testBookingId": "7e31cf5a-dc64-4ee4-9ee0-51ce3a0827fb",
+  "bookingStatus": "CONFIRMED",
+  "remainingCredits": 30,
+  "reservedCredits": 1
+}
