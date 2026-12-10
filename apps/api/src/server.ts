@@ -126,10 +126,26 @@ try {
   process.exit(1);
 }
 
+let shuttingDown = false;
 const shutdown = async (signal: string) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
   app.log.info({ signal }, "收到退出信号");
-  await app.close();
-  process.exit(0);
+  // Render can stop free instances while requests are still open. Bound the
+  // drain period so the old process cannot block the next wake-up indefinitely.
+  const deadline = setTimeout(() => {
+    app.log.error({ signal }, "退出等待超过25秒，强制结束进程");
+    process.exit(1);
+  }, 25_000);
+  deadline.unref();
+  try {
+    await app.close();
+    clearTimeout(deadline);
+    process.exit(0);
+  } catch (error) {
+    app.log.error(error, "服务退出失败");
+    process.exit(1);
+  }
 };
 process.once("SIGTERM", () => void shutdown("SIGTERM"));
 process.once("SIGINT", () => void shutdown("SIGINT"));

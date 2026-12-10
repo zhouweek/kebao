@@ -66,6 +66,7 @@ export async function loginDemoAccount(
     "/auth/demo/login",
     {
       method: "POST",
+      timeout: 120_000,
       data: { organizationCode, phone },
     },
   );
