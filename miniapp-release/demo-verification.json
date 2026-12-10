@@ -1,6 +1,6 @@
 {
-  "verifiedAt": "2026-12-10T06:31:33.283Z",
-  "passed": 20,
+  "verifiedAt": "2026-12-10T07:49:36.847Z",
+  "passed": 23,
   "results": [
     {
       "name": "公网健康检查",
@@ -11,15 +11,27 @@
       "passed": true
     },
     {
+      "name": "两个公开演示账号无需微信登录码或用户输入",
+      "passed": true
+    },
+    {
+      "name": "公开演示仅限DEMO机构",
+      "passed": true
+    },
+    {
+      "name": "禁止管理员通过公开演示入口登录",
+      "passed": true
+    },
+    {
       "name": "演示账号会话正常刷新",
       "passed": true
     },
     {
-      "name": "真实微信家长身份",
+      "name": "公开演示家长身份",
       "passed": true
     },
     {
-      "name": "同微信切换真实老师身份",
+      "name": "公开演示老师身份",
       "passed": true
     },
     {
@@ -85,6 +97,6 @@
   ],
   "testedBookingId": "7e31cf5a-dc64-4ee4-9ee0-51ce3a0827fb",
   "sessionId": "325ef4ec-4414-4975-98d6-57c295f2b5e4",
-  "realWechatLogin": "开发者工具实际wx.login，未模拟登录码",
+  "publicDemoLogin": true,
   "phoneTested": false
 }
