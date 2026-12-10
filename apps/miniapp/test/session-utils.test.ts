@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { CourseSession } from "../src/api/types";
 import {
+  buildMonthCalendar,
   canCancelBooking,
   formatSessionTime,
   getBookingAvailability,
   getSessionStatusLabel,
+  toLocalDateKey,
 } from "../src/utils/session";
 
 const baseSession: CourseSession = {
@@ -44,6 +46,27 @@ describe("课程展示规则", () => {
     expect(getSessionStatusLabel("CLOSED")).toBe("已停招");
     expect(getSessionStatusLabel("CANCELLED")).toBe("已停课");
     expect(getSessionStatusLabel("FINISHED")).toBe("已结束");
+  });
+});
+
+describe("月历展示规则", () => {
+  it("生成包含相邻月份的六周日历", () => {
+    const days = buildMonthCalendar(
+      new Date(2026, 11, 10),
+      new Date(2026, 11, 10),
+    );
+    expect(days).toHaveLength(42);
+    expect(days[0]?.key).toBe("2026-11-29");
+    expect(days[41]?.key).toBe("2027-01-09");
+    expect(days.find((day) => day.key === "2026-12-10")).toMatchObject({
+      day: 10,
+      inCurrentMonth: true,
+      isToday: true,
+    });
+  });
+
+  it("按本地自然日生成课次分组键", () => {
+    expect(toLocalDateKey(new Date(2026, 11, 10, 21, 0))).toBe("2026-12-10");
   });
 });
 

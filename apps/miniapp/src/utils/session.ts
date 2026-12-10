@@ -44,3 +44,38 @@ export function getBookingAvailability(
 export function canCancelBooking(cancelDeadlineAt: string, now = new Date()): boolean {
   return now < new Date(cancelDeadlineAt);
 }
+
+export interface CalendarDay {
+  key: string;
+  date: Date;
+  day: number;
+  inCurrentMonth: boolean;
+  isToday: boolean;
+}
+
+export function toLocalDateKey(value: string | Date): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function buildMonthCalendar(
+  anchor: Date,
+  today = new Date(),
+): CalendarDay[] {
+  const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+  const gridStart = new Date(first);
+  gridStart.setDate(first.getDate() - first.getDay());
+  const todayKey = toLocalDateKey(today);
+  return Array.from({ length: 42 }, (_, index) => {
+    const date = new Date(gridStart);
+    date.setDate(gridStart.getDate() + index);
+    return {
+      key: toLocalDateKey(date),
+      date,
+      day: date.getDate(),
+      inCurrentMonth: date.getMonth() === anchor.getMonth(),
+      isToday: toLocalDateKey(date) === todayKey,
+    };
+  });
+}

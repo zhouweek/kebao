@@ -1,6 +1,6 @@
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, usePullDownRefresh } from "@tarojs/taro";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   bookSession,
   cancelBooking as cancelBookingRequest,
@@ -17,14 +17,25 @@ import {
 } from "../../store/session";
 import {
   canCancelBooking,
+  buildMonthCalendar,
   formatSessionTime,
   getBookingAvailability,
+  toLocalDateKey,
 } from "../../utils/session";
 
 type Tab = "available" | "mine";
+type CourseView = "list" | "calendar";
+const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 
 export default function ParentPage() {
   const [tab, setTab] = useState<Tab>("available");
+  const [courseView, setCourseView] = useState<CourseView>("list");
+  const [calendarMonth, setCalendarMonth] = useState(
+    () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  );
+  const [selectedDateKey, setSelectedDateKey] = useState(() =>
+    toLocalDateKey(new Date()),
+  );
   const [sessions, setSessions] = useState<CourseSession[]>([]);
   const [students, setStudents] = useState<GuardianStudent[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState("");
@@ -37,6 +48,21 @@ export default function ParentPage() {
   const selectedStudentBookings = bookings.filter(
     (item) => item.booking.studentId === selectedStudentId,
   );
+  const sessionsByDate = useMemo(() => {
+    const grouped = new Map<string, CourseSession[]>();
+    sessions.forEach((session) => {
+      const key = toLocalDateKey(session.startsAt);
+      grouped.set(key, [...(grouped.get(key) ?? []), session]);
+    });
+    return grouped;
+  }, [sessions]);
+  const calendarDays = useMemo(
+    () => buildMonthCalendar(calendarMonth),
+    [calendarMonth],
+  );
+  const selectedDateSessions = sessionsByDate.get(selectedDateKey) ?? [];
+  const selectedDate = new Date(`${selectedDateKey}T00:00:00`);
+  const selectedDateLabel = `${selectedDate.getMonth() + 1}月${selectedDate.getDate()}日`;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -122,6 +148,69 @@ export default function ParentPage() {
     }
   };
 
+  const selectToday = () => {
+    const today = new Date();
+    setCalendarMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+    setSelectedDateKey(toLocalDateKey(today));
+  };
+
+  const moveMonth = (offset: -1 | 1) => {
+    const next = new Date(
+      calendarMonth.getFullYear(),
+      calendarMonth.getMonth() + offset,
+      1,
+    );
+    setCalendarMonth(next);
+    setSelectedDateKey(toLocalDateKey(next));
+  };
+
+  const renderSessionCard = (session: CourseSession, compact = false) => {
+    const availability = getBookingAvailability(session);
+    return (
+      <View className={`card ${compact ? "calendar-session-card" : ""}`} key={session.id}>
+        <View className="row">
+          <Text className="title">{session.courseName}</Text>
+          <Text className={`tag ${availability.enabled ? "" : "danger"}`}>
+            {availability.label}
+          </Text>
+        </View>
+        <Text className="muted">
+          {formatSessionTime(session.startsAt, session.endsAt)}
+        </Text>
+        <Text className="muted">
+          {session.campusName} · {session.classroomName || "教室待定"} ·{" "}
+          {session.teacherName}
+        </Text>
+        <View className={compact ? "calendar-session-actions" : ""}>
+          <Button
+            className="primary"
+            disabled={
+              !availability.enabled ||
+              !selectedStudentId ||
+              pendingId === session.id
+            }
+            loading={pendingId === session.id}
+            onClick={() => void handleBook(session)}
+          >
+            {availability.enabled ? "立即预约" : availability.label}
+          </Button>
+          <Button
+            className="secondary"
+            onClick={() =>
+              Taro.navigateTo({
+                url: `/pages/session/index?sessionId=${encodeURIComponent(
+                  session.id,
+                )}`,
+              })
+            }
+          >
+            查看详情
+          </Button>
+        </View>
+      </View>
+    );
+  };
+
   return (
     <View className="page">
       <View className="hero">
@@ -183,55 +272,96 @@ export default function ParentPage() {
 
       {loading ? <View className="loading">正在加载课程…</View> : null}
 
+      {!loading && tab === "available" ? (
+        <View className="course-view-switch" aria-label="课程展示方式">
+          <View
+            className={`course-view-option ${courseView === "list" ? "active" : ""}`}
+            onClick={() => setCourseView("list")}
+          >
+            <Text className="course-view-icon">☰</Text>
+            <Text>列表</Text>
+          </View>
+          <View
+            className={`course-view-option ${courseView === "calendar" ? "active" : ""}`}
+            onClick={() => setCourseView("calendar")}
+          >
+            <Text className="course-view-icon">▦</Text>
+            <Text>日历</Text>
+          </View>
+        </View>
+      ) : null}
+
       {!loading && tab === "available" && sessions.length === 0 ? (
         <View className="empty">暂无可预约课程，下拉可刷新</View>
       ) : null}
-      {!loading && tab === "available"
-        ? sessions.map((session) => {
-            const availability = getBookingAvailability(session);
-            return (
-              <View className="card" key={session.id}>
-                <View className="row">
-                  <Text className="title">{session.courseName}</Text>
-                  <Text className={`tag ${availability.enabled ? "" : "danger"}`}>
-                    {availability.label}
-                  </Text>
-                </View>
-                <Text className="muted">
-                  {formatSessionTime(session.startsAt, session.endsAt)}
-                </Text>
-                <Text className="muted">
-                  {session.campusName} · {session.classroomName || "教室待定"} ·{" "}
-                  {session.teacherName}
-                </Text>
-                <Button
-                  className="primary"
-                  disabled={
-                    !availability.enabled ||
-                    !selectedStudentId ||
-                    pendingId === session.id
-                  }
-                  loading={pendingId === session.id}
-                  onClick={() => void handleBook(session)}
-                >
-                  {availability.enabled ? "立即预约" : availability.label}
-                </Button>
-                <Button
-                  className="secondary"
-                  onClick={() =>
-                    Taro.navigateTo({
-                      url: `/pages/session/index?sessionId=${encodeURIComponent(
-                        session.id,
-                      )}`,
-                    })
-                  }
-                >
-                  查看课次详情
-                </Button>
-              </View>
-            );
-          })
+      {!loading && tab === "available" && courseView === "list"
+        ? sessions.map((session) => renderSessionCard(session))
         : null}
+      {!loading && tab === "available" && courseView === "calendar" ? (
+        <>
+          <View className="calendar-panel">
+            <View className="calendar-header">
+              <Text className="calendar-arrow" onClick={() => moveMonth(-1)}>‹</Text>
+              <View className="calendar-heading">
+                <Text className="calendar-title">
+                  {calendarMonth.getFullYear()}年{calendarMonth.getMonth() + 1}月
+                </Text>
+                <Text className="calendar-today" onClick={selectToday}>回到今天</Text>
+              </View>
+              <Text className="calendar-arrow" onClick={() => moveMonth(1)}>›</Text>
+            </View>
+            <View className="calendar-weekdays">
+              {WEEKDAYS.map((weekday) => (
+                <Text className="calendar-weekday" key={weekday}>{weekday}</Text>
+              ))}
+            </View>
+            <View className="calendar-grid">
+              {calendarDays.map((day) => {
+                const daySessions = sessionsByDate.get(day.key) ?? [];
+                const selected = day.key === selectedDateKey;
+                return (
+                  <View
+                    className={[
+                      "calendar-day",
+                      day.inCurrentMonth ? "" : "outside",
+                      day.isToday ? "today" : "",
+                      selected ? "selected" : "",
+                    ].filter(Boolean).join(" ")}
+                    key={day.key}
+                    onClick={() => setSelectedDateKey(day.key)}
+                  >
+                    <Text className="calendar-day-number">{day.day}</Text>
+                    <View className="calendar-events">
+                      {daySessions.slice(0, 3).map((session, index) => (
+                        <View
+                          className={`calendar-event tone-${index % 3}`}
+                          key={session.id}
+                        >
+                          <Text>{session.courseName.slice(0, 2)}</Text>
+                        </View>
+                      ))}
+                      {daySessions.length > 3 ? (
+                        <Text className="calendar-more">+{daySessions.length - 3}</Text>
+                      ) : null}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+          <View className="calendar-day-heading">
+            <View>
+              <Text className="title">{selectedDateLabel}</Text>
+              <Text className="muted calendar-day-summary">
+                {selectedDateSessions.length > 0
+                  ? `共 ${selectedDateSessions.length} 节可预约课程`
+                  : "当天暂无课程"}
+              </Text>
+            </View>
+          </View>
+          {selectedDateSessions.map((session) => renderSessionCard(session, true))}
+        </>
+      ) : null}
 
       {!loading && tab === "mine" && selectedStudentBookings.length === 0 ? (
         <View className="empty">还没有通过本设备预约的课程</View>
