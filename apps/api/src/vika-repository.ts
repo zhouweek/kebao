@@ -158,6 +158,20 @@ export function createVikaRepository(store: VikaStore, initial: VikaSnapshot): M
   let pendingWrites = 0;
   let uncertain = false;
   const internal = new Set(["exportState", "importState", "constructor"]);
+  const demoUserIds = new Set(
+    [...(initial.state.users as Map<string, {
+      id?: string;
+      name?: string;
+      phone?: string | null;
+    }>).values()]
+      .filter((user) =>
+        (user.name === "演示家长" && user.phone === "13800001099") ||
+        (user.name === "演示教师" && user.phone === "13800002099"),
+      )
+      .map((user) => user.id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const transientSessionIds = new Set<string>();
   const readOnly = new Set([
     "organizationExists",
     "isOrganizationActive",
@@ -219,6 +233,25 @@ export function createVikaRepository(store: VikaStore, initial: VikaSnapshot): M
       }
       return (...args: unknown[]) => {
         if (scope.getStore()) return method.apply(target, args);
+        if (
+          property === "createAuthSession" &&
+          demoUserIds.has((args[0] as { userId?: string })?.userId ?? "")
+        ) {
+          transientSessionIds.add((args[0] as { id: string }).id);
+          return method.apply(target, args);
+        }
+        if (
+          (property === "rotateAuthSession" || property === "revokeAuthSession") &&
+          transientSessionIds.has(String(args[0]))
+        ) {
+          return method.apply(target, args);
+        }
+        if (
+          (property === "revokeAllUserSessions" || property === "touchUserLastLogin") &&
+          demoUserIds.has(String(args[0]))
+        ) {
+          return method.apply(target, args);
+        }
         if (readOnly.has(String(property))) {
           if (!uncertain && pendingWrites === 0) {
             return method.apply(target, args);

@@ -146,6 +146,54 @@ describe("维格云持久化仓储", () => {
     expect((await read)?.name).toBe("待提交机构");
   });
 
+  it("公开演示账号会话只保存在内存，不提交完整维格云快照", async () => {
+    const memory = new MemoryRepository({
+      organizations: [{ id: "demo", code: "DEMO" }],
+      users: [{
+        id: "demo-parent",
+        organizationId: "demo",
+        role: "GUARDIAN",
+        name: "演示家长",
+        phone: "13800001099",
+      }],
+    });
+    const snapshot: VikaSnapshot = {
+      state: memory.exportState(),
+      sourceTables: {},
+    };
+    const store = {
+      load: vi.fn(),
+      commit: vi.fn(),
+    } as unknown as VikaStore;
+    const repository = createVikaRepository(store, snapshot);
+    const session = {
+      id: "demo-session",
+      userId: "demo-parent",
+      organizationId: "demo",
+      refreshTokenHash: "hash",
+      expiresAt: new Date("2027-01-01T00:00:00.000Z"),
+      revokedAt: null,
+    };
+
+    await repository.createAuthSession(session);
+    await repository.touchUserLastLogin("demo-parent", "demo", new Date());
+    expect(await repository.getAuthSessionById(session.id)).toMatchObject({
+      userId: "demo-parent",
+      revokedAt: null,
+    });
+    expect(store.commit).not.toHaveBeenCalled();
+
+    await repository.rotateAuthSession(
+      session.id,
+      "hash",
+      "rotated",
+      new Date("2027-02-01T00:00:00.000Z"),
+    );
+    await repository.revokeAuthSession(session.id);
+    expect((await repository.getAuthSessionById(session.id))?.revokedAt).toBeInstanceOf(Date);
+    expect(store.commit).not.toHaveBeenCalled();
+  });
+
   it("分片失败不切换 manifest，下一次调用恢复旧提交", async () => {
     const { store, snapshot, chunks } = fixture();
     await store.commit(snapshot, true);

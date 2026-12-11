@@ -209,13 +209,14 @@ export class AuthService {
     if (!demo) {
       throw new DomainError("DEMO_ACCOUNT_NOT_FOUND", "公开演示账号不存在", 401);
     }
-    return this.repository.withTransaction(async () => {
-      const user = await this.repository.findAuthUserByOrganizationCodeAndPhone("DEMO", phone);
-      if (!user || user.role !== demo.role || user.name !== demo.name) {
-        throw new DomainError("DEMO_ACCOUNT_NOT_FOUND", "公开演示账号尚未准备好", 401);
-      }
-      return this.completeLogin(user);
-    });
+    const user = await this.repository.findAuthUserByOrganizationCodeAndPhone("DEMO", phone);
+    if (!user || user.role !== demo.role || user.name !== demo.name) {
+      throw new DomainError("DEMO_ACCOUNT_NOT_FOUND", "公开演示账号尚未准备好", 401);
+    }
+    // These two fixed public identities use transient sessions in the Vika
+    // repository. Avoid wrapping them in a persistent transaction, otherwise
+    // every demo login rewrites the complete cloud snapshot.
+    return this.completeLogin(user);
   }
 
   async authenticate(accessToken: string): Promise<AuthUser> {
