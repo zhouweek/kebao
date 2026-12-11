@@ -42,6 +42,16 @@ export interface Booking {
   createdAt: string;
 }
 
+export interface GuardianBooking {
+  booking: Booking;
+  courseName: string;
+  startsAt: string;
+  endsAt: string;
+  cancelDeadlineAt: string;
+  campusName: string;
+  classroomName: string | null;
+}
+
 export interface GuardianStudent {
   id: string;
   name: string;

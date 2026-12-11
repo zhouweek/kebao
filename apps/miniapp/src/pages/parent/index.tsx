@@ -4,17 +4,16 @@ import { useCallback, useMemo, useState } from "react";
 import {
   bookSession,
   cancelBooking as cancelBookingRequest,
+  listGuardianBookings,
   listGuardianStudents,
   listSessions,
 } from "../../api/scheduling";
-import type { CourseSession, GuardianStudent } from "../../api/types";
+import type {
+  CourseSession,
+  GuardianBooking,
+  GuardianStudent,
+} from "../../api/types";
 import { getErrorMessage } from "../../api/client";
-import {
-  getSavedBookings,
-  markBookingCancelled,
-  saveBooking,
-  type SavedBooking,
-} from "../../store/session";
 import {
   canCancelBooking,
   buildMonthCalendar,
@@ -39,7 +38,7 @@ export default function ParentPage() {
   const [sessions, setSessions] = useState<CourseSession[]>([]);
   const [students, setStudents] = useState<GuardianStudent[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState("");
-  const [bookings, setBookings] = useState<SavedBooking[]>([]);
+  const [bookings, setBookings] = useState<GuardianBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [pendingId, setPendingId] = useState<string>();
   const selectedStudent = students.find(
@@ -67,9 +66,10 @@ export default function ParentPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [nextSessions, nextStudents] = await Promise.all([
+      const [nextSessions, nextStudents, nextBookings] = await Promise.all([
         listSessions({ status: "PUBLISHED", from: new Date().toISOString() }),
         listGuardianStudents(),
+        listGuardianBookings(),
       ]);
       setSessions(nextSessions);
       setStudents(nextStudents);
@@ -78,7 +78,7 @@ export default function ParentPage() {
           ? current
           : (nextStudents[0]?.id ?? ""),
       );
-      setBookings(getSavedBookings());
+      setBookings(nextBookings);
     } catch (error) {
       await Taro.showToast({ title: getErrorMessage(error), icon: "none" });
     } finally {
@@ -106,15 +106,6 @@ export default function ParentPage() {
     setPendingId(session.id);
     try {
       const result = await bookSession(session.id, selectedStudentId);
-      saveBooking({
-        booking: result.booking,
-        courseName: session.courseName,
-        startsAt: session.startsAt,
-        endsAt: session.endsAt,
-        cancelDeadlineAt: session.cancelDeadlineAt,
-        campusName: session.campusName,
-        classroomName: session.classroomName,
-      });
       await Taro.showToast({
         title: result.alreadyBooked ? "已预约过该课程" : "预约成功",
         icon: "success",
@@ -127,7 +118,7 @@ export default function ParentPage() {
     }
   };
 
-  const handleCancel = async (item: SavedBooking) => {
+  const handleCancel = async (item: GuardianBooking) => {
     const confirmed = await Taro.showModal({
       title: "取消预约",
       content: "取消后名额会立即释放，确定继续吗？",
@@ -138,8 +129,7 @@ export default function ParentPage() {
     setPendingId(item.booking.id);
     try {
       await cancelBookingRequest(item.booking.id);
-      markBookingCancelled(item.booking.id);
-      setBookings(getSavedBookings());
+      await load();
       await Taro.showToast({ title: "预约已取消", icon: "success" });
     } catch (error) {
       await Taro.showToast({ title: getErrorMessage(error), icon: "none" });
@@ -364,7 +354,7 @@ export default function ParentPage() {
       ) : null}
 
       {!loading && tab === "mine" && selectedStudentBookings.length === 0 ? (
-        <View className="empty">还没有通过本设备预约的课程</View>
+        <View className="empty">还没有预约课程</View>
       ) : null}
       {!loading && tab === "mine"
         ? selectedStudentBookings.map((item) => {
@@ -395,9 +385,9 @@ export default function ParentPage() {
                     取消预约
                   </Button>
                 ) : active ? (
-                  <Button className="secondary" disabled>
-                    已过自助取消时间，请联系机构
-                  </Button>
+                  <View className="booking-cancel-expired">
+                    <Text>已过自助取消时间，请联系机构</Text>
+                  </View>
                 ) : null}
               </View>
             );

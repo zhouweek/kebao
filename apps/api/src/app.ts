@@ -639,6 +639,14 @@ export function buildApp(
     }),
   );
 
+  app.get(
+    "/guardian/bookings",
+    { preHandler: authorize(["GUARDIAN"]) },
+    async (request) => ({
+      data: await serviceFor(request.auth).listGuardianBookings(),
+    }),
+  );
+
   app.get<{ Querystring: SessionQuery }>("/sessions", async (request) => {
     const query = request.query;
     const filter: SessionFilter = {};

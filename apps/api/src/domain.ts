@@ -109,6 +109,16 @@ export interface Booking {
   createdAt: Date;
 }
 
+export interface GuardianBookingListItem {
+  booking: Booking;
+  courseName: string;
+  startsAt: Date;
+  endsAt: Date;
+  cancelDeadlineAt: Date;
+  campusName: string;
+  classroomName: string | null;
+}
+
 export interface AdminBookingListItem extends Booking {
   session: {
     id: string;
@@ -387,6 +397,36 @@ export class SchedulingService {
         remainingCapacity: Math.max(0, session.capacity - bookedCount),
       };
     });
+  }
+
+  async listGuardianBookings(): Promise<GuardianBookingListItem[]> {
+    const [students, bookings, sessions] = await Promise.all([
+      this.repository.listGuardianStudents(this.organizationId, this.actorId),
+      this.repository.listBookings(this.organizationId),
+      this.repository.listSessions(this.organizationId, {}),
+    ]);
+    const studentIds = new Set(students.map((student) => student.id));
+    const sessionsById = new Map(sessions.map((session) => [session.id, session]));
+    return bookings
+      .filter((booking) => studentIds.has(booking.studentId))
+      .map((booking) => {
+        const session = sessionsById.get(booking.sessionId);
+        if (!session) return undefined;
+        return {
+          booking,
+          courseName: session.courseName,
+          startsAt: session.startsAt,
+          endsAt: session.endsAt,
+          cancelDeadlineAt: session.cancelDeadlineAt,
+          campusName: session.campusName,
+          classroomName: session.classroomName,
+        };
+      })
+      .filter((item): item is GuardianBookingListItem => item !== undefined)
+      .sort(
+        (left, right) =>
+          right.booking.createdAt.getTime() - left.booking.createdAt.getTime(),
+      );
   }
 
   async createSession(input: CreateSessionInput): Promise<CourseSession> {

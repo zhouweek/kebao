@@ -136,6 +136,19 @@ button {
   background: #fff1f0;
 }
 
+.booking-cancel-expired {
+  margin-top: 22px;
+  padding: 20px 24px;
+  border: 1px solid #d0d5dd;
+  border-radius: 12px;
+  color: #475467;
+  background: #f2f4f7;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
 .empty,
 .loading {
   padding: 80px 24px;

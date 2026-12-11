@@ -14,6 +14,7 @@ import {
   createSeries,
   getTeacherOptions,
   getRoster,
+  listGuardianBookings,
   listGuardianStudents,
   listSessions,
   markAttendance,
@@ -61,6 +62,14 @@ describe("排课 API 封装", () => {
 
     await expect(listGuardianStudents()).resolves.toBe(students);
     expect(requestMock).toHaveBeenCalledWith("/guardian/students");
+  });
+
+  it("从服务端读取当前家长的预约课程", async () => {
+    const bookings = [{ booking: { id: "booking-1" }, courseName: "书法课" }];
+    requestMock.mockResolvedValue({ data: bookings });
+
+    await expect(listGuardianBookings()).resolves.toBe(bookings);
+    expect(requestMock).toHaveBeenCalledWith("/guardian/bookings");
   });
 
   it("按契约创建课次", async () => {

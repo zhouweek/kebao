@@ -5,6 +5,7 @@ import type {
   CourseSession,
   CreateSessionInput,
   CreateSeriesInput,
+  GuardianBooking,
   GuardianStudent,
   RescheduleSessionInput,
   RosterStudent,
@@ -45,6 +46,13 @@ export async function listSessions(
 export async function listGuardianStudents(): Promise<GuardianStudent[]> {
   const response = await request<DataResponse<GuardianStudent[]>>(
     "/guardian/students",
+  );
+  return response.data;
+}
+
+export async function listGuardianBookings(): Promise<GuardianBooking[]> {
+  const response = await request<DataResponse<GuardianBooking[]>>(
+    "/guardian/bookings",
   );
   return response.data;
 }

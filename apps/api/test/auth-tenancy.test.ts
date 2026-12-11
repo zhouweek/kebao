@@ -166,6 +166,36 @@ describe("开发身份中间件与授权", () => {
     ]);
   });
 
+  it("家长从服务端读取本人学生的预约课程", async () => {
+    const app = createApp();
+    const response = await app.inject({
+      method: "GET",
+      url: "/guardian/bookings",
+      headers: headers("org-a", "GUARDIAN", "guardian-a"),
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toEqual([
+      expect.objectContaining({
+        booking: expect.objectContaining({
+          id: "booking-a",
+          studentId: "student-a",
+          status: "CONFIRMED",
+        }),
+        courseName: "编程",
+        campusName: "A 校区",
+        classroomName: "101",
+      }),
+    ]);
+
+    const admin = await app.inject({
+      method: "GET",
+      url: "/guardian/bookings",
+      headers: headers(),
+    });
+    expect(admin.statusCode).toBe(403);
+  });
+
   it("课次列表按机构隔离", async () => {
     const app = createApp();
     const response = await app.inject({
