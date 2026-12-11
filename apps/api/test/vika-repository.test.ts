@@ -16,6 +16,14 @@ class Table implements VikaTable {
   }
 }
 
+class BatchTable extends Table {
+  batches: Array<Array<{ key: string; fields: Record<string, unknown> }>> = [];
+  async putMany(items: Array<{ key: string; fields: Record<string, unknown> }>) {
+    this.batches.push(structuredClone(items));
+    for (const item of items) await this.put(item.key, item.fields);
+  }
+}
+
 function fixture() {
   const control = new Table(), chunks = new Table(), records = new Table();
   const store = new VikaStore(control, chunks, records);
@@ -58,6 +66,24 @@ describe("维格云持久化仓储", () => {
     const restarted = createVikaRepository(store, await store.load());
     expect((await restarted.getPlatformOrganization("new"))?.name).toBe("新机构");
     expect((await restarted.findPlatformAccount("superadmin"))?.passwordHash).toBe("保留原哈希");
+  });
+
+  it("多分片快照通过单次批量调用写入备用槽", async () => {
+    const control = new Table(), chunks = new BatchTable(), records = new Table();
+    const store = new VikaStore(control, chunks, records);
+    let seed = 1;
+    const noise = Array.from({ length: 100_000 }, () => {
+      seed = (seed * 1_664_525 + 1_013_904_223) >>> 0;
+      return String.fromCharCode(33 + (seed % 90));
+    }).join("");
+    const snapshot = fixture().snapshot;
+    snapshot.sourceTables.Organization![0]!.payload = noise;
+
+    await store.commit(snapshot, true);
+
+    expect(chunks.batches).toHaveLength(1);
+    expect(chunks.batches[0]!.length).toBeGreaterThan(1);
+    expect((await store.load()).sourceTables.Organization![0]!.payload).toBe(noise);
   });
 
   it("业务事务抛错时不持久化部分修改", async () => {

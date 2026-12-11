@@ -97,10 +97,16 @@ export class VikaStore {
       slot: current?.slot === "A" ? "B" : "A", parts,
       sha256: createHash("sha256").update(encoded).digest("hex"),
     };
-    for (let part = 0; part < parts; part++) {
-      await this.chunks.put(`${next.slot}:${part}`, {
+    const pendingChunks = Array.from({ length: parts }, (_, part) => ({
+      key: `${next.slot}:${part}`,
+      fields: {
         "版本": String(next.revision), "内容": encoded.slice(part * 20_000, (part + 1) * 20_000),
-      });
+      },
+    }));
+    if (this.chunks.putMany) {
+      await this.chunks.putMany(pendingChunks);
+    } else {
+      for (const item of pendingChunks) await this.chunks.put(item.key, item.fields);
     }
     // 再次检查已观察到的竞争；本协议仍要求部署层保证唯一活动写入实例。
     const beforeSwitch = await this.readManifest();
